@@ -19,6 +19,10 @@
     "./web/*": {
       "types": "./dist/web/*.d.ts",
       "import": "./dist/web/*.js"
+    },
+    "./mini/*": {
+      "types": "./dist/mini/*.d.ts",
+      "import": "./dist/mini/*.js"
     }
   },
   "scripts": {
@@ -36,12 +40,12 @@
     "preview": "vite preview",
     "preview:all": "vite preview --outDir dist --host 127.0.0.1 --port 4180",
     "size": "node scripts/size.mjs",
-    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.app.json",
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.mini.json && tsc --noEmit -p tsconfig.app.json",
     "test": "node --test \"tests/*.test.ts\"",
     "headless": "node examples/dragon/headless.ts",
     "lab": "node examples/dragon/lab.ts",
     "headless:tide": "node examples/tide/headless.ts",
-    "build": "tsc && tsc -p tsconfig.web.json",
+    "build": "tsc && tsc -p tsconfig.web.json && tsc -p tsconfig.mini.json",
     "verify": "npm run check && npm test && npm run build && npm run build:all && npm run build:tide"
   },
   "devDependencies": {

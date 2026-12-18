@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "mini",
+    "outDir": "dist/mini"
+  },
+  "include": ["mini"]
+}
