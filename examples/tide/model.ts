@@ -1,4 +1,4 @@
-import { EventBus, Game, seededRandom, Signal, type Module } from "../../src/index.ts";
+import { clamp, EventBus, Game, seededRandom, Signal, type Module } from "../../src/index.ts";
 
 export const HZ = 60;
 export const ROUTE_LENGTH = 20;
@@ -60,7 +60,7 @@ export async function createVoyage(seed: number) {
         services.input.on(scope, "steer", lane => { state.lane = lane; });
         return () => {
           const dx = laneX(state.lane) - state.x;
-          state.x += Math.max(-10, Math.min(dx, 10));
+          state.x += clamp(dx, -10, 10);
         };
       },
       () => () => {
