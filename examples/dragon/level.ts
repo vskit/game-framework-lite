@@ -8,6 +8,7 @@ export interface Level {
 
 export const FIRST = 100;
 export const STONES = 3;
+export const MAX_ROWS = 24;
 export const gateY = (level: Level) => FIRST + (level.rows.length - 1) * level.gap + level.gateOffset;
 export const birthY = (level: Level) => FIRST - level.gap / 2;
 
@@ -28,8 +29,8 @@ export function parseLevel(value: unknown): Level {
   const gap = integer(data.gap, "gap", 300, 900);
   // The last respawn must still be below the gate.
   const gateOffset = integer(data.gateOffset, "gateOffset", Math.ceil(gap / 2) + 100, 1000);
-  if (!Array.isArray(data.rows) || data.rows.length < 1 || data.rows.length > 24) {
-    throw new Error("rows: expected 1–24 rows");
+  if (!Array.isArray(data.rows) || data.rows.length < 1 || data.rows.length > MAX_ROWS) {
+    throw new Error(`rows: expected 1–${MAX_ROWS} rows`);
   }
   const rows = data.rows.map((row: unknown, i) => {
     if (row === null) return null;

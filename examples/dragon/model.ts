@@ -4,6 +4,7 @@ import { birthY, defaultLevel, FIRST, gateY, STONES, type Level } from "./level.
 // World coordinates match the original 800 × 1600 Cocos design, positive Y up.
 export const WIDTH = 800, HEIGHT = 1600, HZ = 60;
 export const ROWS = defaultLevel.rows.length, RADIUS = 10;
+export const ROCK_WIDTH = 40, ROCK_HEIGHT = 36, GATE_HALF = 210;
 export type Jump = "left" | "right";
 export type Command = Jump | "revive";
 export type Failure = "stone" | "bank" | "fall" | "miss";
@@ -51,13 +52,13 @@ export function move(fish: Fish, jump?: Jump) {
 export function hazard(fish: Fish, stones: Entities<Stone>, cameraY: number, level: Level): Failure | undefined {
   if (Math.abs(fish.x) >= WIDTH / 2 - RADIUS) return "bank";
   if (fish.y <= cameraY - HEIGHT / 2 + RADIUS) return "fall";
-  if (fish.y >= gateY(level) && Math.abs(fish.x) > 210) return "miss";
+  if (fish.y >= gateY(level) && Math.abs(fish.x) > GATE_HALF) return "miss";
   let hit = false;
   stones.forEach(({ data }) => {
-    if (Math.abs(data.y - fish.y) > 18 + RADIUS) return;
+    if (Math.abs(data.y - fish.y) > ROCK_HEIGHT / 2 + RADIUS) return;
     hit ||= intersects(
       { x: fish.x, y: fish.y, radius: RADIUS },
-      { x: data.x - 20, y: data.y - 18, width: 40, height: 36 },
+      { x: data.x - ROCK_WIDTH / 2, y: data.y - ROCK_HEIGHT / 2, width: ROCK_WIDTH, height: ROCK_HEIGHT },
     );
   });
   if (hit) return "stone";
@@ -104,7 +105,7 @@ export async function createClimb(seed: number, level: Level = defaultLevel) {
         return;
       }
       // Award only after the collision circle has cleared the entire row.
-      if (state.passed < level.rows.length && fish.y > FIRST + state.passed * level.gap + 18 + RADIUS) state.passed++;
+      if (state.passed < level.rows.length && fish.y > FIRST + state.passed * level.gap + ROCK_HEIGHT / 2 + RADIUS) state.passed++;
       if (fish.y >= gate && state.passed === level.rows.length) state.phase = "won";
     }];
   };

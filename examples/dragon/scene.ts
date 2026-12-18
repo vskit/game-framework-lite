@@ -4,7 +4,7 @@ import { HEIGHT, WIDTH, type Climb } from "./model.ts";
 import { defaultLevel, gateY, STONES } from "./level.ts";
 
 /** All three engines retain these textures and draw slots across restarts. */
-export function createScene(art: Awaited<ReturnType<typeof artwork>>, level = defaultLevel) {
+export function createScene(art: Awaited<ReturnType<typeof artwork>>, capacity = defaultLevel.rows.length) {
   const sprites: Sprite2D[] = [];
   function add(image: HTMLCanvasElement, width = image.width, height = image.height) {
     const node = { image, width, height, x: WIDTH / 2, y: HEIGHT / 2, rotation: 0, visible: true };
@@ -17,7 +17,7 @@ export function createScene(art: Awaited<ReturnType<typeof artwork>>, level = de
   const petals = Array.from({ length: 12 }, () => add(art.petal));
   const light = add(art.mist, 760, 760);
   const gate = add(art.gate);
-  const rows = Array.from({ length: level.rows.length * STONES }, (_, i) => ({
+  const rows = Array.from({ length: capacity * STONES }, (_, i) => ({
     spray: add(art.ripple), rock: add(i % 2 ? art.rock : art.stone, 40, 36),
   }));
   const halo = add(art.mist);
@@ -43,6 +43,9 @@ export function createScene(art: Awaited<ReturnType<typeof artwork>>, level = de
     });
     gate.y = light.y = HEIGHT / 2 + scroll - gateY(state.level);
     gate.visible = light.visible = gate.y > -380;
+    for (let i = state.level.rows.length * STONES; i < rows.length; i++) {
+      rows[i]!.rock.visible = rows[i]!.spray.visible = false;
+    }
     state.stones.forEach(({ data }) => {
       const { rock, spray } = rows[data.index]!;
       camera.project(data, rock);

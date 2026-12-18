@@ -26,6 +26,9 @@ export default defineConfig(async ({ mode, isPreview }) => {
       generateBundle(_, bundle) {
         const modules = Object.values(bundle).flatMap(file => file.type === "chunk" ? file.moduleIds : []);
         const includes = path => modules.some(id => id.replaceAll("\\", "/").includes(path));
+        if (["inspector.ts", "inspector.css", "debug.ts", "lab.ts"].some(file => includes(`/examples/dragon/${file}`))) {
+          this.error(`Development tools leaked into ${mode}`);
+        }
         if (!includes(`/examples/${tide ? "tide" : "dragon"}/main.ts`) ||
             includes(`/examples/${tide ? "dragon" : "tide"}/`)) {
           this.error(`Unexpected game modules in ${mode}`);

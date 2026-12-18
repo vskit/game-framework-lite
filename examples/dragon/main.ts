@@ -9,7 +9,7 @@ import { HEIGHT, HZ, ROWS, WIDTH, summary, type Command, type Jump } from "./mod
 import { demonstration } from "./replay.ts";
 import { createScene } from "./scene.ts";
 import { session } from "./session.ts";
-import { defaultLevel } from "./level.ts";
+import { defaultLevel, MAX_ROWS } from "./level.ts";
 
 const ui = (id: string) => document.getElementById(id)!;
 const surface = ui("surface");
@@ -32,7 +32,9 @@ scope.defer(audio.dispose);
 
 async function start() {
   ui("rows").textContent = String(ROWS);
-  const scene = createScene(await artwork());
+  const inspector = import.meta.env.DEV && !bench && new URLSearchParams(location.search).has("debug")
+    ? await import("./inspector.ts") : undefined;
+  const scene = createScene(await artwork(), inspector ? MAX_ROWS : ROWS);
   const renderer = await backend.mount(surface, scene.stage);
   scope.defer(renderer.dispose);
   surface.dataset.renderer = backend.name;
@@ -67,9 +69,10 @@ async function start() {
     run.pause(value);
     clock.reset();
     refresh();
+    lab?.update();
   }
   function input(jump: Jump) {
-    if (changing || run.paused || run.replaying || run.finished) return;
+    if (lab?.locked || changing || run.paused || run.replaying || run.finished) return;
     if (profile.sound) audio.unlock();
     run.input(jump);
   }
@@ -135,7 +138,7 @@ async function start() {
   }
 
   const keyboard = (e: KeyboardEvent) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || bench) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || bench || lab?.locked || lab?.owns(e.target)) return;
     if (e.code === "Space" && e.target instanceof HTMLButtonElement && e.target.matches(":focus-visible")) return;
     if (e.code === "Space" || e.code === "Escape") pause(!run.paused);
     else if (e.code === "ArrowLeft" || e.code === "KeyA") input("left");
@@ -149,9 +152,12 @@ async function start() {
   const durations: number[] = [];
   let frames = 0;
   refresh();
+  const lab = inspector?.mountInspector(scope, () => run, draw);
   function draw() {
-    scene.sync(run.state, time);
+    const inspected = lab?.state;
+    scene.sync(inspected ?? run.state, inspected ? inspected.tick / HZ : time);
     renderer.present();
+    lab?.update();
   }
   scope.defer(attachSurface(surface, {
     width: WIDTH, height: HEIGHT,
@@ -163,7 +169,7 @@ async function start() {
     pointer: x => input(x < WIDTH / 2 ? "left" : "right"),
     suspend: () => pause(true),
     frame(dt) {
-      if (run.paused || changing) return;
+      if (run.paused || changing || lab?.locked) return;
       time += Math.min(dt, 0.1);
       if (!course) clock.advance(dt, step);
       else if (!run.finished) {
