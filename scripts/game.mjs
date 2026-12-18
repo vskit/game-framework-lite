@@ -8,7 +8,9 @@ import { adapters, directory, examples, renderer, validateId, webConfig, workspa
 const help = `npm run game -- <命令> [参数]
   create <id> [canvas|pixi|laya]       新建游戏，默认 canvas
   list                                列出游戏
-  check <id>                          检查新游戏的类型和逻辑测试
+  brief <id>                          读取玩法规格和验收用例（JSON）
+  accept <id>                         无画面执行验收并输出结果（JSON）
+  check <id>                          检查新游戏的类型、测试和已启用的验收
   dev <id> [canvas|pixi|laya]          开发服务
   build <id> [canvas|pixi|laya|all]    独立构建，all 分别生成三份
   preview <id> [canvas|pixi|laya]      预览已构建的版本`;
@@ -28,10 +30,11 @@ async function create(id, key = "canvas") {
     throw error;
   }
   try {
-    for (const file of ["index.html", "tsconfig.json", "main.ts", "scene.ts", "model.ts", "model.test.ts"]) {
+    for (const file of ["index.html", "tsconfig.json", "main.ts", "scene.ts", "model.ts", "model.test.ts",
+      "game.spec.json", "acceptance.ts"]) {
       await copyFile(join(workspace, "templates/web", file), join(root, file), constants.COPYFILE_EXCL);
     }
-    await writeFile(join(root, "game.json"), JSON.stringify({ renderer: key }, null, 2) + "\n", { flag: "wx" });
+    await writeFile(join(root, "game.json"), JSON.stringify({ renderer: key, acceptance: true }, null, 2) + "\n", { flag: "wx" });
   } catch (error) {
     await rm(root, { recursive: true, force: true });
     throw error;
@@ -53,14 +56,35 @@ async function list() {
   }
 }
 
-async function defaultRenderer(id) {
-  if (examples.includes(id)) return "canvas";
-  const root = await directory("games", id);
+async function project(id) {
+  const example = examples.includes(id);
+  const root = await directory(example ? "examples" : "games", id);
+  if (example) return { root, renderer: "canvas", acceptance: false };
   try {
-    return renderer(JSON.parse(await readFile(join(root, "game.json"), "utf8"))?.renderer);
+    const config = JSON.parse(await readFile(join(root, "game.json"), "utf8"));
+    // 旧项目没有验收文件，保持原检查流程。显式启用时，缺少文件应当失败而非静默跳过。
+    if (config?.acceptance !== undefined && typeof config.acceptance !== "boolean") {
+      throw new Error("acceptance 必须为布尔值");
+    }
+    return { root, renderer: renderer(config?.renderer), acceptance: config.acceptance === true };
   } catch (error) {
     throw new Error(`无法加载 games/${id}/game.json：${error.message}`);
   }
+}
+
+async function specification(id, project, brief = false) {
+  const { parseSpec, evaluate } = await import("./acceptance.ts");
+  const path = join(project.root, "game.spec.json");
+  const spec = parseSpec(JSON.parse(await readFile(path, "utf8")));
+  if (brief) {
+    const root = relative(workspace, project.root).replaceAll("\\", "/");
+    return { id, root, renderer: project.renderer, spec };
+  }
+  const { driver } = await import(pathToFileURL(join(project.root, "acceptance.ts")).href);
+  if (typeof driver?.decode !== "function" || typeof driver?.create !== "function") {
+    throw new Error("acceptance.ts 必须导出含 decode 和 create 的 driver");
+  }
+  return { id, ...await evaluate(spec, driver) };
 }
 
 function check(id) {
@@ -79,14 +103,28 @@ function check(id) {
 export async function run([action, id, key, ...extra]) {
   if (!action || action === "--help") return console.log(help);
   if (action === "list" && !id) return list();
-  if (!["create", "check", "dev", "build", "preview"].includes(action) || !id || extra.length ||
-      (action === "check" && key !== undefined)) throw new Error(help);
+  const single = ["check", "brief", "accept"].includes(action);
+  if ((!single && !["create", "dev", "build", "preview"].includes(action)) || !id || extra.length ||
+      (single && key !== undefined)) throw new Error(help);
   if (action === "create") return create(id, key);
   validateId(id);
-  const fallback = await defaultRenderer(id);
-  if (action === "check") return check(id);
-  const targets = action === "build" && key === "all" ? Object.keys(adapters) : [renderer(key ?? fallback)];
-  if (action === "build" && !examples.includes(id)) check(id);
+  const info = await project(id);
+  if (action === "brief" || action === "accept") {
+    const result = await specification(id, info, action === "brief");
+    console.log(JSON.stringify(result));
+    if (result.ok === false) process.exitCode = 1;
+    return;
+  }
+  const targets = action === "build" && key === "all" ? Object.keys(adapters) : [renderer(key ?? info.renderer)];
+  if (action === "check" || (action === "build" && !examples.includes(id))) {
+    check(id);
+    if (info.acceptance) {
+      const report = await specification(id, info);
+      if (!report.ok) throw new Error(`玩法验收失败：${JSON.stringify(report)}`);
+      console.log(`${id} 玩法验收：${report.passed}/${report.total}`);
+    }
+    if (action === "check") return;
+  }
   const vite = await import("vite");
   for (const target of targets) {
     const config = await webConfig(id, target, action === "preview");
@@ -111,7 +149,9 @@ export async function run([action, id, key, ...extra]) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   run(process.argv.slice(2)).then(server => server?.printUrls()).catch(error => {
-    console.error(error.message);
+    if (["brief", "accept"].includes(process.argv[2])) {
+      console.log(JSON.stringify({ id: process.argv[3], ok: false, error: error.message }));
+    } else console.error(error.message);
     process.exitCode = 1;
   });
 }

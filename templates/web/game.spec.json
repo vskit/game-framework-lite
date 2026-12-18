@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "title": "拾星小舟",
+  "goal": "在 10 颗星落完前尽可能多地接住星星。",
+  "controls": "点击航道或用方向键移动，空格回中。录像用 0、1、2 表示左、中、右航道。",
+  "rules": [
+    "首次选择航道才开始，等待期间不推进落星。",
+    "每 72 个逻辑帧结算一次，按落地时船的航道判定，每接住一颗得 1 分。",
+    "第 10 颗结算后本局停止；重开由宿主创建新局。"
+  ],
+  "cases": [
+    {
+      "name": "等待输入时冻结落星",
+      "tape": { "seed": 2026, "ticks": 90, "commands": [] },
+      "checkpoints": [
+        { "at": 90, "expect": { "running": false, "tick": 0, "dropped": 0 } }
+      ]
+    },
+    {
+      "name": "落地前最后一帧换道仍能得分",
+      "tape": { "seed": 2026, "ticks": 72, "commands": [
+        { "tick": 0, "input": 0 }, { "tick": 71, "input": 1 }
+      ] },
+      "checkpoints": [
+        { "at": 0, "expect": { "star": 1, "running": false } },
+        { "at": 71, "expect": { "lane": 0, "tick": 71, "caught": 0 } },
+        { "at": 72, "expect": { "lane": 1, "tick": 0, "caught": 1, "dropped": 1 } }
+      ]
+    },
+    {
+      "name": "首颗漏接，十颗后不再计分",
+      "tape": { "seed": 2026, "ticks": 721, "commands": [{ "tick": 0, "input": 0 }] },
+      "checkpoints": [
+        { "at": 72, "expect": { "caught": 0, "dropped": 1 } },
+        { "at": 720, "expect": { "caught": 4, "dropped": 10, "running": false } },
+        { "at": 721, "expect": { "caught": 4, "dropped": 10, "running": false } }
+      ]
+    }
+  ]
+}

@@ -22,7 +22,7 @@ test("scaffold creates a playable project without overwriting an existing direct
   const result = cli("create", id, "pixi");
   assert.equal(result.status, 0, result.stderr);
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  assert.deepEqual(JSON.parse(readFileSync(resolve(root, "game.json"), "utf8")), { renderer: "pixi" });
+  assert.deepEqual(JSON.parse(readFileSync(resolve(root, "game.json"), "utf8")), { renderer: "pixi", acceptance: true });
   const run = spawnSync(process.execPath, ["--test", resolve(root, "model.test.ts")], {
     encoding: "utf8", env: { ...process.env, NODE_TEST_CONTEXT: undefined },
   });
@@ -42,10 +42,36 @@ test("CLI discovers games, validates stored renderer and rejects invalid overrid
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.ok(cli("list").stdout.split(/\r?\n/).includes(id));
   const config = resolve(root, "game.json");
-  assert.deepEqual(JSON.parse(readFileSync(config, "utf8")), { renderer: "canvas" });
+  assert.deepEqual(JSON.parse(readFileSync(config, "utf8")), { renderer: "canvas", acceptance: true });
   assert.match(cli("preview", id, "all").stderr, /未知渲染器/);
   assert.match(cli("build", id, "../other").stderr, /未知渲染器/);
   assert.match(cli("preview", id).stderr, /请先构建/);
   writeFileSync(config, '{"renderer":["canvas"]}');
   assert.match(cli("check", id).stderr, /未知渲染器/);
+});
+
+test("brief is read-only and accept reports the first wrong field with a failing exit code", t => {
+  const id = `test-${randomUUID()}`;
+  const root = resolve("games", id);
+  const result = cli("create", id);
+  assert.equal(result.status, 0, result.stderr);
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const accepted = cli("accept", id);
+  assert.equal(accepted.status, 0, accepted.stdout);
+  assert.equal(JSON.parse(accepted.stdout).passed, 3);
+  const { spec } = JSON.parse(cli("brief", id).stdout);
+  spec.cases[1].checkpoints[2].expect.caught = 99;
+  writeFileSync(resolve(root, "game.spec.json"), JSON.stringify(spec));
+  const failed = cli("accept", id);
+  assert.equal(failed.status, 1);
+  assert.deepEqual(JSON.parse(failed.stdout).cases[1], {
+    name: spec.cases[1].name, ok: false, at: 72, field: "caught", expected: 99, actual: 1,
+  });
+  writeFileSync(resolve(root, "acceptance.ts"), 'throw new Error("不可执行");');
+  assert.equal(cli("brief", id).status, 0);
+  assert.match(JSON.parse(cli("accept", id).stdout).error, /不可执行/);
+  rmSync(resolve(root, "game.spec.json"));
+  const absent = cli("brief", id);
+  assert.equal(absent.status, 1);
+  assert.match(JSON.parse(absent.stdout).error, /game.spec.json/);
 });

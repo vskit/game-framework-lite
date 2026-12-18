@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rm } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { run } from "./game.mjs";
-import { directory } from "./projects.mjs";
+import { build as bundle } from "vite";
+import { directory, webConfig } from "./projects.mjs";
 
 // Exercise the real CLI and Vite hosts without modifying a developer's games.
 const id = `verify-${randomUUID()}`;
@@ -48,7 +49,29 @@ try {
         if (key === "laya") assert.match(await get("/laya-engine/laya.core.js"), /LayaEnv/);
       });
     }
-    console.log("脚手架：开发服务、类型检查、逻辑测试、三个独立发布目录及 HTTP 预览通过");
+    // 错误期望必须阻断正式构建，并保留上一版可用产物。
+    const html = join(build, "canvas", "index.html");
+    const previous = await readFile(html, "utf8");
+    const specFile = join(project, "game.spec.json");
+    const spec = JSON.parse(await readFile(specFile, "utf8"));
+    spec.cases[0].checkpoints[0].expect.dropped = 99;
+    await writeFile(specFile, JSON.stringify(spec));
+    await assert.rejects(run(["build", id, "canvas"]), /玩法验收失败/);
+    assert.equal(await readFile(html, "utf8"), previous);
+
+    // 用同一临时目录模拟没有验收文件的旧项目，不改动工作区里任何已有游戏。
+    await writeFile(join(project, "game.json"), JSON.stringify({ renderer: "canvas" }));
+    await rm(specFile);
+    await rm(join(project, "acceptance.ts"));
+    cli("check", id);
+
+    // 即使导入项没有被使用，生产构建也必须拒绝游戏入口依赖验收模块。
+    await writeFile(join(project, "acceptance.ts"), "export const dummy = 1;");
+    await appendFile(join(project, "main.ts"), '\nimport "./acceptance.ts";\n');
+    const config = await webConfig(id, "canvas");
+    await assert.rejects(bundle({ ...config, configFile: false, logLevel: "silent",
+      build: { ...config.build, write: false } }), /验收或测试文件不可进入发布包/);
+    console.log("脚手架：三端构建与预览、验收失败拦截、旧项目兼容及测试文件隔离通过");
   } finally {
     await rm(project, { recursive: true, force: true });
   }

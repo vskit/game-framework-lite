@@ -52,6 +52,14 @@ export async function webConfig(id, key, preview = false) {
     build: { outDir, emptyOutDir: true },
     plugins: [key === "laya" && !preview && await layaLibraries(), {
       name: "check-renderer-isolation",
+      // 在摇树优化之前检查，避免把验收用例、测试和 Node 驱动作为游戏运行时依赖。
+      moduleParsed({ id }) {
+        const path = id.replaceAll("\\", "/").split("?")[0];
+        if (path.endsWith("/scripts/acceptance.ts") ||
+            (path.includes(`/${source}/`) && /\/(acceptance\.ts|game\.spec\.json|[^/]+\.test\.ts)$/.test(path))) {
+          this.error(`验收或测试文件不可进入发布包：${path}`);
+        }
+      },
       generateBundle(_, bundle) {
         // 校验打包后的真实依赖图，避免错误的静态导入把其他游戏或整套引擎带进来。
         const modules = Object.values(bundle).flatMap(file => file.type === "chunk" ? file.moduleIds : [])
