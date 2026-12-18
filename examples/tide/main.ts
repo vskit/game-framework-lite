@@ -103,7 +103,7 @@ window.addEventListener("keydown", e => {
   }
 }, options);
 
-scope.defer(attachSurface(renderer.canvas, {
+scope.defer(attachSurface(surface, {
   width: scene.stage.width,
   height: scene.stage.height,
   resize: renderer.resize,

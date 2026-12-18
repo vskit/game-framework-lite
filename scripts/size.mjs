@@ -30,5 +30,6 @@ async function report(name, entry, mode) {
 }
 
 await report("Core (all exports)", "src/index.ts");
-await report("Canvas adapter", "web/canvas.ts");
-for (const mode of ["canvas", "pixi"]) await report(`Demo (${mode})`, undefined, mode);
+await report("Web clock and input", "web/canvas.ts");
+await report("Canvas sprite adapter", "web/canvas-view.ts");
+for (const mode of ["canvas", "pixi", "laya"]) await report(`Demo (${mode})`, undefined, mode);

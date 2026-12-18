@@ -55,7 +55,7 @@ kbd { border: 1px solid; border-radius: 5px; padding: 1px 5px; }
   overflow: hidden;
   box-shadow: 6px 7px #10394c;
 }
-#surface { position: relative; width: 100%; aspect-ratio: 5/8; }
+#surface { position: relative; width: 100%; aspect-ratio: 5/8; touch-action: none; cursor: pointer; }
 #surface canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 #surface::after {
   content: attr(data-renderer);

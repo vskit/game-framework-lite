@@ -26,7 +26,7 @@ export function attachCanvas(canvas: HTMLCanvasElement, host: CanvasHost): () =>
 }
 
 /** One game clock for every backend. CSS controls display size. */
-export function attachSurface(canvas: HTMLCanvasElement, host: SurfaceHost & {
+export function attachSurface(canvas: HTMLElement, host: SurfaceHost & {
   resize(width: number, height: number): void;
   frame(elapsed: number): void;
 }): () => void {
