@@ -21,7 +21,7 @@ export function renderer(key) {
   return key;
 }
 
-// Never let a linked directory redirect scaffolding or Vite's emptyOutDir.
+// 逐层拒绝符号链接或目录联接，避免创建项目或清空发布目录时写到别处。
 export async function directory(...parts) {
   let path = workspace;
   for (const part of parts) {
@@ -34,12 +34,14 @@ export async function directory(...parts) {
   return path;
 }
 
+/** 开发和构建都以游戏自己的 index.html 为入口；预览则直接提供已生成的静态文件。 */
 export async function webConfig(id, key, preview = false) {
   validateId(id);
   renderer(key);
   const example = examples.includes(id);
   const source = `${example ? "examples" : "games"}/${id}`;
-  const root = id === "tide" ? workspace : await directory(...source.split("/"));
+  const root = await directory(...source.split("/"));
+  // 保留已发布的示例 URL。新游戏按项目和渲染器分开，重建时互不清空。
   const legacy = (id === "tide" ? "tide-" : "") + (key === "canvas" ? "demo" : key);
   const outDir = example ? await directory("dist", legacy) : await directory("dist", "games", id, key);
   return {
@@ -51,6 +53,7 @@ export async function webConfig(id, key, preview = false) {
     plugins: [key === "laya" && !preview && await layaLibraries(), {
       name: "check-renderer-isolation",
       generateBundle(_, bundle) {
+        // 校验打包后的真实依赖图，避免错误的静态导入把其他游戏或整套引擎带进来。
         const modules = Object.values(bundle).flatMap(file => file.type === "chunk" ? file.moduleIds : [])
           .map(path => path.replaceAll("\\", "/"));
         const includes = path => modules.some(module => module.includes(path));

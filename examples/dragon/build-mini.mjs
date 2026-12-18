@@ -1,16 +1,17 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { build } from "vite";
-import { paintTextures } from "../examples/dragon/art.ts";
-import { textureNames } from "../examples/dragon/scene.ts";
-import { notes } from "../examples/dragon/player.ts";
+import { paintTextures } from "./art.ts";
+import { textureNames } from "./scene.ts";
+import { notes } from "./player.ts";
 
 const targets = {
   wechat: { api: "wx", compileType: "minigame", appid: process.env.WX_APPID || "touristappid" },
   douyin: { api: "tt", compileType: "game", appid: process.env.TT_APPID || "" },
 };
 
-// Mono PCM, with an envelope matching the Web Audio cues. No runtime synthesizer.
+// 在构建机上把 Web 版的音符预合成为单声道 PCM，原生端只需要播放本地 WAV。
 function wave(frequencies) {
   const rate = 16000;
   const count = Math.ceil(rate * (0.3 + (frequencies.length - 1) * 0.09));
@@ -40,7 +41,7 @@ function wave(frequencies) {
 
 async function assets() {
   const files = new Map();
-  const load = name => loadImage(`examples/dragon/assets/${name}.webp`);
+  const load = name => loadImage(resolve(import.meta.dirname, "assets", `${name}.webp`));
   const [fish, stone, rock, gate, dragon] = await Promise.all(
     ["koifish", "stone1", "stone3", "dragon_gate", "dragon"].map(load),
   );
@@ -68,7 +69,7 @@ async function bundle(api) {
     build: {
       target: "es2018", write: false, modulePreload: false,
       rolldownOptions: {
-        input: "examples/dragon/mini-entry.ts",
+        input: resolve(import.meta.dirname, "mini-entry.ts"),
         output: { format: "iife", entryFileNames: "game.js" },
       },
     },
@@ -98,10 +99,10 @@ for (const name of names) {
   files.set("project.config.json", json({
     projectname: `dragon-${name}`, compileType, appid, setting: { es6: false },
   }));
-  // Only update generated files. In particular, keep IDE private configuration.
+  // 只替换生成的文件，不清空目录，以保留开发者工具写入的私有配置。
   await Promise.all(["images", "audio"].map(dir => mkdir(`${folder}/${dir}`, { recursive: true })));
   await Promise.all([...files].map(([path, data]) => writeFile(`${folder}/${path}`, data)));
-  // Remove only the six obsolete 0.5 build outputs now packed into sheet.png.
+  // 从 0.5 升级时，删除已经合入 sheet.png 的旧贴图，避免重复打包。
   for (const key of ["fish", "rock", "stone", "ripple", "bubble", "petal"]) {
     await rm(`${folder}/images/${key}.png`, { force: true });
   }

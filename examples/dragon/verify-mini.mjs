@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { device } from "../tests/mini-device.ts";
-import { demonstration } from "../examples/dragon/replay.ts";
-import { ROWS } from "../examples/dragon/model.ts";
-import { notes } from "../examples/dragon/player.ts";
-import { textureNames } from "../examples/dragon/scene.ts";
-import { poses, sheet } from "../examples/dragon/sheet.ts";
+import { device } from "../../tests/mini-device.ts";
+import { demonstration } from "./replay.ts";
+import { ROWS } from "./model.ts";
+import { notes } from "./player.ts";
+import { textureNames } from "./scene.ts";
+import { poses, sheet } from "./sheet.ts";
 
-// Run the exact bundled entry in a fresh JS realm with one platform namespace.
-// Canvas and PNG decoding are real; API events and the display clock are driven here.
+// 每份实际产物在独立环境里运行，只注入一个平台的 API。
+// PNG 解码与 Canvas 绘制是真实的，触摸、前后台切换和帧时钟由测试驱动。
 const tape = await demonstration(2026);
 const screens = process.argv.includes("--screens");
 if (screens) await mkdir(".tools/screens", { recursive: true });
@@ -62,8 +62,7 @@ async function check(name, apiName, compileType) {
     [apiName]: d.api, requestAnimationFrame: d.clock.request, cancelAnimationFrame: d.clock.cancel,
   }, { filename: path("game.js"), timeout: 5000 });
   const flush = () => new Promise(resolve => setImmediate(resolve));
-  // AssetManager schedules loaders in a microtask. Wait until they register
-  // the decodes before taking Promise.all's snapshot of the pending images.
+  // 等资源管理器的微任务登记全部解码请求，再把当前任务列表交给 Promise.all。
   await Promise.resolve();
   assert.equal(images.length, textureNames.length);
   await Promise.all(images);
