@@ -26,6 +26,7 @@
     }
   },
   "scripts": {
+    "game": "node scripts/game.mjs",
     "dev": "vite",
     "dev:canvas": "vite --mode canvas",
     "dev:pixi": "vite --mode pixi",

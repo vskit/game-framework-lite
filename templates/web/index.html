@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拾星小舟</title>
+  <style>
+    body { margin:0; min-height:100dvh; display:grid; place-items:center; background:#0b1328;
+      color:#fff2d6; font:16px/1.5 system-ui,sans-serif }
+    main { width:min(90vw, 420px, 54dvh); padding:16px 0 }
+    header, footer { display:flex; align-items:center; justify-content:space-between; gap:8px }
+    h1 { font-size:1.5rem; letter-spacing:.1em; margin:0 }
+    #score { font: bold 20px monospace; color:#ffda89 }
+    #surface { aspect-ratio:3/4; overflow:hidden; border-radius:18px; margin:14px 0;
+      box-shadow:0 10px 45px #0005; touch-action:none; cursor:pointer }
+    canvas { display:block; width:100%; height:100% }
+    footer, p { color:#b4c2de; font-size:14px }
+    #status { color:#ffda89 }
+    p { margin:8px 0 0 }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>拾星小舟</h1><strong id="score">0 / 10</strong></header>
+    <div id="surface" tabindex="0" role="button" aria-label="点击航道，或用方向键移动小舟"></div>
+    <footer><span id="status" role="status">正在准备…</span><span id="engine"></span></footer>
+    <p>点按三条航道接住落星 · ← → 移动，空格回中</p>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
