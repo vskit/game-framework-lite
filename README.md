@@ -1,6 +1,6 @@
 # game-framework-lite
 
-一个不绑定游戏引擎的 TypeScript 小游戏框架。核心只使用 ES2022，不依赖浏览器、Node API 或第三方运行库。示例《潮汐信使》在无画面模拟、Canvas 2D、PixiJS 和 LayaAir 中共用 `examples/tide/model.ts`，三个 Web 版本共用 UI、输入、插画和精灵位置计算。
+一个不绑定游戏引擎的 TypeScript 小游戏框架。核心只使用 ES2022，不依赖浏览器、Node API 或第三方运行库。默认游戏《跃龙门》和回归示例《潮汐信使》均可无画面运行，也可以分别用 Canvas 2D、PixiJS、LayaAir 发布。每款游戏只写一份玩法和一份 Web 表现层。
 
 ## 快速开始
 
@@ -17,7 +17,16 @@ npm ci
 npm run dev
 ```
 
-打开终端显示的地址。点击某一航道立即出发并转向，也可以用左右键换道、空格暂停。金色信件加一分，暗礁扣一点耐久，驶过 20 道航标即抵港。结算后可重看本局、重试同一航线或换种子。录制只保留在本页内存中。
+打开终端显示的地址。点按画面左半边或右半边向对应方向跳跃，也可使用 `←`、`→` 或 `A`、`D`。空中可以继续点按，每次重置跳跃速度；单跳不够越过第一排石头。空格或 Esc 暂停、继续。点击「示范」可以先看一次正常输入通关。
+
+避开石头和两岸，越过七排岩石后从龙门正中跃过。失败可从最近检查点复活，或重玩、换水道、回放本局。回放只在内存里保留，切换水道或刷新页面后丢失。最高过关数和声音开关存在当前站点的 `localStorage`，存储不可用时仍能游玩。示范和回放不写成绩。
+
+### 《跃龙门》迁移边界
+
+- `examples/dragon/model.ts` 保留原作 800×1600、正 Y 朝上、出生点 `(0,-200)`、首排高度 100、间隔 600、每排 3 块石头、龙门高度 4200。用 60 Hz 线性阻尼、重力和圆对矩形碰撞近似 Cocos 刚体；种子排布、相机跟随和门内判定经过调整，不保证 Box2D 轨迹逐帧相同。
+- `session.ts` 隔离暂停、录制和回放；`replay.ts` 搜索可行的点按序列，通过同一个 `step()` 驱动示范，不跳关、不修改鱼的位置。`scene.ts` 负责镜头投影、瀑布滚动、气泡、岩石与化龙。`main.ts` 连接 Web 服务、控制按钮和渲染器。
+- `examples/dragon/assets/` 的五张 WebP 来自原 `fish-to-dragon-master/assets/Pictures/` 的 `koifish`、`dragon_gate`、`dragon`、`stone1`、`stone3` PNG，已裁边和压缩。瀑布、山景与提示音重新制作。构建不需要原工程或 Cocos。复用框架不代表获得这些游戏素材的分发许可。
+- 本阶段不包含原作的抖音广告、录屏或分享 SDK。复活无需广告。使用其他平台时替换宿主的输入、生命周期、存储、音效及绘制实现；当前 Web 表现使用 DOM 和离屏 Canvas，不可直接当成原生小游戏包。
 
 ## 切换渲染器
 
@@ -35,6 +44,8 @@ npm run preview:all
 ```
 
 默认访问 [Canvas](http://127.0.0.1:4180/demo/)、[PixiJS](http://127.0.0.1:4180/pixi/)、[LayaAir](http://127.0.0.1:4180/laya/)。若端口已占用，以终端显示的实际端口为准。请保留目录末尾的 `/`。
+
+旧示例《潮汐信使》使用 `npm run dev:tide` 或 `npm run dev -- --mode tide-pixi`、`npm run dev -- --mode tide-laya`。`npm run build:tide` 生成 `dist/tide-demo/`、`dist/tide-pixi/`、`dist/tide-laya/`。用同一个预览服务访问对应子目录。点击航道换道，收集信件，避开暗礁，驶过 20 道航标即可抵港。
 
 `vite.config.mjs` 将 `@renderer` 静态解析到唯一实现，并在生产构建阶段校验模块图和 LayaAir 文件数量。`web/` 下的适配器可通过 `game-framework-lite/web/canvas-view`、`game-framework-lite/web/pixi`、`game-framework-lite/web/laya` 独立导入。需要其他 IDE 或原生工具链时，只需为它增加宿主工程，复用纯逻辑模块，不复制游戏。
 
@@ -54,13 +65,13 @@ npm run verify
 npm run size
 ```
 
-- `headless`：自动驾驶并校验回放，参数为整数种子，不需要浏览器。默认种子 2026 应收集 20 封信，在第 1,360 帧抵港。
-- `verify`：严格类型检查、Node 测试、构建 ESM 库和三个独立网页。测试覆盖生命周期、异步切换、100 条自动航线、逐帧回放、模拟 Canvas 宿主和跨刷新率输入。
+- `headless`：无浏览器通关验证，参数为整数种子。默认 2026 经过 27 次跳跃、第 371 帧跃门，7 关、0 复活。`npm run headless:tide` 验证旧游戏，默认收集 20 封信，在第 1,360 帧抵港。
+- `verify`：严格类型检查、Node 测试、构建 ESM 库和六个独立网页。测试覆盖生命周期、异步切换、两款游戏各 100 个种子、复活回放、模拟 Canvas 宿主和跨刷新率输入。构建校验两个示例和三种引擎各自隔离。
 - `build`：仅生成 `dist/lib` 核心和 `dist/web` 适配器及类型声明。构建后可通过本地包名 `game-framework-lite` 和 `game-framework-lite/web` 导入。
 - `build:demo`：构建 `dist/demo`，执行 `npm run preview` 通过 HTTP 预览；部署只需该目录。不要直接双击 HTML 加载 ES 模块。
 - `size`：Vite 内存生产构建，分别统计原始字节和逐文件 gzip 之和。每个示例都包含所用框架代码、HTML、CSS、所有 JS 分块及所需引擎文件。LayaAir 使用官方原始库，未二次压缩源码。不要把独立核心大小重复加到示例上；这不是平台首包或设备内存指标。
 
-在任一预览 URL 后加 `?bench=1`，例如 `http://127.0.0.1:4180/pixi/?bench=1`。保持页面在前台。`route.ts` 生成与 CLI 共用的种子 2026 输入，每个宿主帧推进 4 个逻辑帧。前 20 个宿主帧预热，随后统计 320 个 `requestAnimationFrame` 间隔的 P95，最终检查逻辑帧数、得分、耐久、进度及结局。可从 `#surface` 的 `data-benchmark` 读取结果。这个指标受浏览器和显示器刷新率限制，不代表 GPU 绘制耗时或极限吞吐量。
+在任一预览 URL 后加 `?bench=1`，例如 `http://127.0.0.1:4180/pixi/?bench=1`。保持页面在前台。每个宿主帧推进 4 个逻辑帧，前 20 个宿主帧预热，随后统计 `requestAnimationFrame` 间隔的 P95（毫秒）。从 `#surface` 的 `data-benchmark` 读取结果。《跃龙门》应为 `ok: true`，三端结局、帧数、跳数和落点应与 CLI 一致；旧游戏检查得分、耐久和进度。P95 受浏览器和显示器刷新率限制，不代表 GPU 绘制耗时或极限吞吐量。
 
 ## 从一个逻辑世界开始
 
@@ -100,6 +111,9 @@ game.dispose(); // 输出 0、1、2；结束时自动解绑
 - `Pool` 限制闲置数量，拒绝重复或外部归还，销毁时包括已借出的对象。`AssetManager.acquire(scope, key)` 为并发请求共用加载结果，最后一个拥有者退出时释放，加载失败可以重试。
 - `StateMachine` 仅允许状态表中列出的动作。`Panels` 按父面板管理子面板，关闭父级时连带解绑子级。`tween` 使用传入的逻辑调度器，示例的暂停面板使用独立 UI 时钟，不影响回放。
 - `Vector2`、`Rect`、`Circle` 为普通结构类型。`intersects` 以左上为矩形原点，要求尺寸和半径非负，边界接触也算相交。
+- `new Entities<T>(scope)` 创建一组归属明确的实体。`spawn(data)` 返回带有独立作用域的句柄；`remove()` 或父级退出都会清理。遍历时删除立即生效，新增实体从下一次遍历开始参与。
+- `new Camera2D(width, height, "up")` 支持向上的世界坐标；默认 `"down"`。`follow` 以指定比例移动中心，`project` / `unproject` 在世界和屏幕逻辑坐标间转换。镜头只能上升是游戏规则，不是框架限制。
+- `saveSlot` 通过 `StoragePort` 读写 JSON，解码器负责检查数据。`web/platform.ts` 提供浏览器存储、实现 `AudioPort` 的合成音和页面退出处理。`web/controls.ts` 按声明创建按钮，调用 `update` 同步可见性、文案和禁用状态，退出时 `dispose`。
 
 ### 时间与回放
 
@@ -113,4 +127,4 @@ game.dispose(); // 输出 0、1、2；结束时自动解绑
 
 扩展新的 Web 后端时，实现 `web/sprites.ts` 的 `Backend.mount`，提供 `resize`、`present`、`dispose`，在 Vite 的 `targets` 里登记入口，检查构建和基准结果。精灵中心为原点、位置为逻辑像素、旋转为顺时针弧度。当前场景约定创建后不改变精灵顺序和素材，仅更新位置、显隐及旋转。原有 `attachCanvas` 仍可用于自行绘制；`attachSurface` 则统一管理指针、可见性和逐帧驱动。
 
-本版本没有完整物理引擎、音频管线或小游戏平台 SDK。这些能力可在后续按项目需要通过服务或独立宿主接入。
+本版本不包含完整刚体引擎、音频混音器或小游戏平台 SDK。
