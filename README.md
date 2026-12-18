@@ -1,6 +1,6 @@
 # game-framework-lite
 
-一个不绑定游戏引擎的 TypeScript 小游戏框架。核心只使用 ES2022，不依赖浏览器、Node API 或第三方运行库。默认游戏《跃龙门》和回归示例《潮汐信使》均可无画面运行，也可以分别用 Canvas 2D、PixiJS、LayaAir 发布。每款游戏只写一份玩法和一份 Web 表现层。
+一个不绑定游戏引擎的 TypeScript 小游戏框架。核心只使用 ES2022，不依赖浏览器、Node API 或第三方运行库。默认游戏《跃龙门》和回归示例《潮汐信使》均可无画面运行，也可以分别用 Canvas 2D、PixiJS、LayaAir 发布到 Web。《跃龙门》还可构建为微信、抖音小游戏原生 Canvas 2D 工程。
 
 ## 快速开始
 
@@ -20,6 +20,38 @@ npm run dev
 打开终端显示的地址。点按画面左半边或右半边向对应方向跳跃，也可使用 `←`、`→` 或 `A`、`D`。空中可以继续点按，每次重置跳跃速度；单跳不够越过第一排石头。空格或 Esc 暂停、继续。点击「示范」可以先看一次正常输入通关。
 
 避开石头和两岸，越过七排岩石后从龙门正中跃过。失败可从最近检查点复活，或重玩、换水道、回放本局。回放默认只在内存里保留，开发调试台可导出。最高过关数和声音开关按水道配置保存在当前站点的 `localStorage`，存储不可用时仍能游玩。示范和回放不写成绩。
+
+## 微信与抖音小游戏
+
+在仓库根目录执行 `npm run build:mini` 同时生成两份工程，不需要启动 Web 服务或安装 Cocos。只需要一个平台时：
+
+- **微信**：`npm run build:wechat`，用微信开发者工具导入 `dist/wechat/`，项目类型为小游戏。默认 `touristappid` 仅是占位值，按工具要求选择测试号或提供自己的小游戏 AppID。
+- **抖音**：`npm run build:douyin`，用抖音开发者工具导入 `dist/douyin/`，选择小游戏。默认 AppID 留空，在导入时填写，或先设置环境变量再构建。
+
+导入包含 `game.js`、`game.json`、`project.config.json` 的目录，**不要导入仓库根目录或 `dist/`**。`images/` 和 `audio/` 必须随包保留。生成目录不入 Git，重新构建会更新公共项目配置，保留 IDE 私有配置。建议在本机 PowerShell 会话中设置公开的 AppID，不需要 AppSecret：
+
+```powershell
+$env:WX_APPID = "你的微信小游戏AppID"
+$env:TT_APPID = "你的抖音小游戏AppID"
+npm run build:mini
+```
+
+小游戏与 Web 共用 `level.json`、`model.ts`、`session.ts`、`scene.ts` 和 `player.ts`，包括关卡、判定、相机、回放及最高成绩规则。`mini-entry.ts` 在构建时绑定 `wx` 或 `tt`，`mini-game.ts` 和 `mini-hud.ts` 在首个上屏画布中绘制精灵、操作提示、暂停与结算。原生端没有 DOM、浏览器调试台或 WebView，不打包 PixiJS、LayaAir。`@napi-rs/canvas` 仅供本地构建、离线绘制测试使用；安装依赖时请保留当前系统的可选原生二进制包。
+
+宿主 `mini/host.ts` 按照安全区和菜单胶囊位置等比缩放 800×1600 画面，忽略留白触摸，处理 `clientX/Y` 与 `screenX/Y`。运行时使用本地 PNG、WAV 和平台同步存储。两个平台各自保存成绩与开关，不跨平台同步。切到后台时停止帧循环与音效，飞行中的局返回前台后需点「继续」。
+
+### 离线验证与真机检查
+
+`npm run verify:mini` 重建两份工程，在独立 JS 环境中分别提供模拟的 `wx`、`tt` 和帧时钟，直接执行生成的 `game.js`，解码 PNG 并实际绘制，校验音频文件头、触控、暂停、复活、存档与示范通关。执行 `node scripts/verify-mini.mjs --screens` 可将模拟画面写到 `.tools/screens/`。构建报告是生成文件的原始字节合计，不是平台上传时显示的压缩包大小。
+
+此检查不替代官方开发者工具和设备验收。导入后请在目标平台确认：
+
+1. 竖屏下状态栏与胶囊不遮挡按钮，左右点按方向正确，声音开关可用。
+2. 连跳中切到后台再回来，确认显示暂停，不会因补帧落水。失败后验证复活、回放和重开。
+3. 默认水道的「示范」应越过 7 道、跳跃 27 次、复活 0 次；示范不应覆盖实玩最高成绩。重新启动后确认本地设置保留。
+4. 分别检查 iOS、Android 的字体、图片、声音和包体。真机预览、上传和发布需要平台账号与对应 AppID，仓库脚本不执行上传。
+
+平台参考：[微信小游戏入门](https://developers.weixin.qq.com/minigame/dev/guide/develop/start.html)、[微信工程配置](https://developers.weixin.qq.com/minigame/dev/devtools/projectconfig.html)、[抖音小游戏开发指南](https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/develop/guide/dev-guide/bytedance-mini-game)、[抖音项目配置](https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/develop/dev-tools/code-edit/project-config)。
 
 ## 调试一局《跃龙门》
 
@@ -70,7 +102,7 @@ await dragonLab.resume();
 - `examples/dragon/assets/` 的五张 WebP 来自原 `fish-to-dragon-master/assets/Pictures/` 的 `koifish`、`dragon_gate`、`dragon`、`stone1`、`stone3` PNG，已裁边和压缩。瀑布、山景与提示音重新制作。构建不需要原工程或 Cocos。复用框架不代表获得这些游戏素材的分发许可。
 - 本阶段不包含原作的抖音广告、录屏或分享 SDK。复活无需广告。使用其他平台时替换宿主的输入、生命周期、存储、音效及绘制实现；当前 Web 表现使用 DOM 和离屏 Canvas，不可直接当成原生小游戏包。
 
-## 切换渲染器
+## 切换 Web 渲染器
 
 一个仓库，一份玩法，三个构建目标。每次启动开发服务或生产构建时选一个后端，不在玩家设备上下载三套引擎切换。停止开发服务后换一条命令即可，不需要改源码。`npm run dev` 默认为 Canvas 2D。
 
@@ -108,8 +140,8 @@ npm run size
 ```
 
 - `headless`：无浏览器通关验证，参数为整数种子。默认 2026 经过 27 次跳跃、第 371 帧跃门，7 关、0 复活。`npm run headless:tide` 验证旧游戏，默认收集 20 封信，在第 1,360 帧抵港。
-- `verify`：严格类型检查、Node 测试、构建 ESM 库和六个独立网页。测试覆盖生命周期、异步切换、两款游戏各 100 个种子、复活回放、模拟 Canvas 宿主和跨刷新率输入。构建校验两个示例和三种引擎各自隔离。
-- `build`：仅生成 `dist/lib` 核心和 `dist/web` 适配器及类型声明。构建后可通过本地包名 `game-framework-lite` 和 `game-framework-lite/web` 导入。
+- `verify`：严格类型检查、Node 测试、构建 ESM 库和六个独立网页，最后运行 `verify:mini`。原生游戏入口及依赖单独使用无 DOM、无 Node 类型的配置检查。
+- `build`：生成 `dist/lib` 核心、`dist/web` 和 `dist/mini` 适配器及类型声明。构建后可通过本地包名 `game-framework-lite`、`game-framework-lite/web`、`game-framework-lite/mini/host` 和 `game-framework-lite/mini/services` 导入。
 - `build:demo`：构建 `dist/demo`，执行 `npm run preview` 通过 HTTP 预览；部署只需该目录。不要直接双击 HTML 加载 ES 模块。
 - `size`：Vite 内存生产构建，分别统计原始字节和逐文件 gzip 之和。每个示例都包含所用框架代码、HTML、CSS、所有 JS 分块及所需引擎文件。LayaAir 使用官方原始库，未二次压缩源码。不要把独立核心大小重复加到示例上；这不是平台首包或设备内存指标。
 
