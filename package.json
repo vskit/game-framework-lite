@@ -1,6 +1,6 @@
 {
   "name": "game-framework-lite",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "sideEffects": false,
@@ -27,6 +27,8 @@
   },
   "scripts": {
     "game": "node scripts/game.mjs",
+    "pack:framework": "node scripts/pack.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
     "dev": "vite",
     "dev:canvas": "vite --mode canvas",
     "dev:pixi": "vite --mode pixi",
@@ -53,7 +55,7 @@
     "verify:game": "node scripts/verify-game.mjs",
     "verify:examples": "node scripts/game.mjs accept dragon && node scripts/game.mjs accept tide",
     "verify:mini": "npm run build:mini && node examples/dragon/verify-mini.mjs",
-    "verify": "npm run check && npm test && npm run verify:examples && npm run build && npm run build:all && npm run build:tide && npm run verify:mini && npm run verify:game"
+    "verify": "npm run check && npm test && npm run verify:examples && npm run build && npm run build:all && npm run build:tide && npm run verify:mini && npm run verify:game && npm run verify:package"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1",
