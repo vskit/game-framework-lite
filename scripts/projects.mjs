@@ -3,7 +3,7 @@ import { checkedDirectory, renderConfig, renderer } from "./render.mjs";
 export { adapters, renderer } from "./render.mjs";
 
 export const workspace = resolve(import.meta.dirname, "..");
-export const examples = ["dragon", "tide"];
+export const examples = ["tide"];
 
 export function validateId(id) {
   if (typeof id !== "string" || !/^[a-z][a-z0-9-]{0,47}$/.test(id) ||
@@ -23,8 +23,9 @@ export async function webConfig(id, key, preview = false) {
   const source = `${example ? "examples" : "games"}/${id}`;
   const root = await directory(...source.split("/"));
   // 保留已发布的示例 URL。新游戏按项目和渲染器分开，重建时互不清空。
-  const legacy = (id === "tide" ? "tide-" : "") + (key === "canvas" ? "demo" : key);
-  const outDir = example ? await directory("dist", legacy) : await directory("dist", "games", id, key);
+  const outDir = example
+    ? await directory("dist", `${id}-${key === "canvas" ? "demo" : key}`)
+    : await directory("dist", "games", id, key);
   const config = await renderConfig(key, preview, name => resolve(workspace, `web/${name}.ts`));
   return {
     ...config,
@@ -37,7 +38,6 @@ export async function webConfig(id, key, preview = false) {
         // 校验打包后的真实依赖图，避免错误的静态导入把其他游戏或整套引擎带进来。
         const modules = Object.values(bundle).flatMap(file => file.type === "chunk" ? file.moduleIds : [])
           .map(path => path.replaceAll("\\", "/"));
-        const includes = path => modules.some(module => module.includes(path));
         const prefix = workspace.replaceAll("\\", "/") + "/";
         const games = modules.filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length))
           .filter(path => /^(games|examples)\//.test(path));
@@ -45,7 +45,7 @@ export async function webConfig(id, key, preview = false) {
           this.error(`Unexpected game modules in ${id}/${key}`);
         }
         if (id === "dragon" && ["inspector.ts", "inspector.css", "debug.ts", "lab.ts"]
-          .some(file => includes(`/examples/dragon/${file}`))) {
+          .some(file => games.includes(`${source}/${file}`))) {
           this.error(`Development tools leaked into ${id}/${key}`);
         }
       },

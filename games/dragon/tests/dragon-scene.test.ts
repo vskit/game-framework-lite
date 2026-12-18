@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { playback } from "../src/index.ts";
-import { createClimb } from "../examples/dragon/model.ts";
-import { demonstration } from "../examples/dragon/replay.ts";
-import { createScene, textureNames, type Artwork } from "../examples/dragon/scene.ts";
-import { frames, poses } from "../examples/dragon/sheet.ts";
-import { birthY, defaultLevel } from "../examples/dragon/level.ts";
-import { openRecording, recording } from "../examples/dragon/debug.ts";
+import { playback } from "../../../src/index.ts";
+import { createClimb } from "../model.ts";
+import { demonstration } from "../replay.ts";
+import { createScene, textureNames, type Artwork } from "../scene.ts";
+import { frames, poses } from "../sheet.ts";
+import { birthY, defaultLevel } from "../level.ts";
+import { openRecording, recording } from "../debug.ts";
 import { classic } from "./classic.ts";
 
 test("rewinding from victory reproduces fish pose, foam and every visible passing spark", async () => {

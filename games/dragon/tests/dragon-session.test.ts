@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FixedStep } from "../src/index.ts";
-import { summary } from "../examples/dragon/model.ts";
-import { demonstration } from "../examples/dragon/replay.ts";
-import { session } from "../examples/dragon/session.ts";
+import { FixedStep } from "../../../src/index.ts";
+import { summary } from "../model.ts";
+import { demonstration } from "../replay.ts";
+import { session } from "../session.ts";
 import { classic } from "./classic.ts";
 
 test("replay includes revival but excludes waiting, pauses and stray live taps", async () => {

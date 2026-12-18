@@ -6,7 +6,7 @@
 
 ## 运行
 
-在仓库根目录安装依赖后执行 `npm run dev:tide`，或选择一个后端：
+在仓库根目录安装依赖后执行 `npm run dev`（默认 Canvas 2D），或选择一个后端：
 
 ```sh
 npm run game -- dev tide canvas
@@ -25,6 +25,6 @@ npm run game -- dev tide laya
 ## 验证与发布
 
 - `npm run --silent game -- accept tide`：用 [固定输入](game.spec.json) 验证不换道导致沉船和 13 次换道满分抵港。[验收驱动](acceptance.ts) 直接复用正式航程，不调用自动选路。
-- `npm run headless:tide`：默认种子 2026，收集 20 封信，在第 1360 帧抵港。输出 `replay: 'matched'` 表示录像重放结果与原局一致。
-- `npm run build:tide`：分别构建到 `dist/tide-demo/`、`dist/tide-pixi/`、`dist/tide-laya/`。用 `npm run game -- preview tide pixi` 单独预览，或用 `npm run preview:all` 访问相应子目录。
+- `npm run headless`：默认种子 2026，收集 20 封信，在第 1360 帧抵港。输出 `replay: 'matched'` 表示录像重放结果与原局一致。
+- `npm run build:all`：分别构建到 `dist/tide-demo/`、`dist/tide-pixi/`、`dist/tide-laya/`。用 `npm run preview` 预览默认 Canvas 版、`npm run game -- preview tide pixi` 预览 PixiJS 版，或用 `npm run preview:all` 访问相应子目录。
 - 在示例 URL 后加 `?bench=1` 并保持页面在前台。读取 `#surface` 的 `data-benchmark`，`matched: true` 表示该后端运行的结果与预期一致。

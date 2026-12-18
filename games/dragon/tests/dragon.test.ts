@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { playback } from "../src/index.ts";
-import { createClimb, hazard, summary } from "../examples/dragon/model.ts";
-import { birthY, gateY, STONES } from "../examples/dragon/level.ts";
-import { demonstration } from "../examples/dragon/replay.ts";
+import { playback } from "../../../src/index.ts";
+import { createClimb, hazard, summary } from "../model.ts";
+import { birthY, gateY, STONES } from "../level.ts";
+import { demonstration } from "../replay.ts";
 import { classic } from "./classic.ts";
 
 const BIRTH = birthY(classic), GAP = classic.gap, GATE = gateY(classic), ROWS = classic.rows.length;

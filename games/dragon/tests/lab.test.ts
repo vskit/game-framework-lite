@@ -6,14 +6,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 function invoke(...args: string[]) {
-  return spawnSync(process.execPath, ["examples/dragon/lab.ts", ...args], { encoding: "utf8", timeout: 10_000 });
+  return spawnSync(process.execPath, ["lab.ts", ...args], {
+    cwd: join(import.meta.dirname, ".."), encoding: "utf8", timeout: 10_000,
+  });
 }
 
 test("lab batch saves a reproducible first failure; inspect never overwrites an existing recording", t => {
   const dir = mkdtempSync(join(tmpdir(), "dragon-lab-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const path = join(dir, "loss.json");
-  const batch = invoke("batch", "--level", "examples/dragon/practice.json", "--seed", "0",
+  const batch = invoke("batch", "--level", "practice.json", "--seed", "0",
     "--interval", "120", "--count", "5", "--out", path);
   assert.equal(batch.status, 0, batch.stderr);
   const report = JSON.parse(batch.stdout);

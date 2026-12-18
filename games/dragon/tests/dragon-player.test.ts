@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { player, viewOf } from "../examples/dragon/player.ts";
-import { session } from "../examples/dragon/session.ts";
-import { demonstration } from "../examples/dragon/replay.ts";
-import { ROWS } from "../examples/dragon/model.ts";
-import { playback } from "../src/index.ts";
+import { player, viewOf } from "../player.ts";
+import { session } from "../session.ts";
+import { demonstration } from "../replay.ts";
+import { ROWS } from "../model.ts";
+import { playback } from "../../../src/index.ts";
 
 test("player services share live scores and sound preferences but ignore demo runs", async () => {
   const sounds: string[] = [];

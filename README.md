@@ -41,8 +41,8 @@ npm run game -- dev my-game
 ### 游戏与模板
 
 - [templates/web/](templates/web/) — 两种创建方式共用的玩法模板。[templates/standalone/](templates/standalone/README.md) 提供独立项目所需的 Vite、类型检查和验收配置。
-- `games/<id>/` — 自己的游戏。第一次创建时生成，包含独立的 `index.html`、`game.json`、玩法、画面和测试。新游戏源码可以提交到 Git。
-- [examples/](examples/) — 随仓库维护的完整示例和回归用例。每个示例自带页面、资源、入口及说明。详见 [跃龙门：跨端发布与回放调试](examples/dragon/README.md) 和 [潮汐信使：逻辑与画面分离](examples/tide/README.md)。
+- [games/](games/) — 仓库内的游戏项目，每个项目独立管理页面、配置、素材、玩法和测试。已有项目[跃龙门](games/dragon/README.md)用 `npm run game -- dev dragon` 启动。
+- [examples/](examples/) — 只保留轻量示例[潮汐信使](examples/tide/README.md)，展示玩法与渲染分离。`npm run dev`、`npm run build:all` 和 `npm run size` 默认使用它。
 
 ### 工具与产物
 
@@ -111,6 +111,6 @@ npm run --silent game -- accept my-game
 - `npm run build`：生成 `dist/src/`、`dist/web/`、`dist/mini/`、`dist/scripts/` 和类型声明。本地和安装包使用同一份[公开入口清单](package.json)。从 0.9 升级时，若曾直接引用 `dist/lib/`，请改为从 `game-framework-lite` 导入；旧构建目录不会自动更新。
 - `npm run verify:package`：在仓库外仅安装框架，检查运行时导出和类型声明。核心、原生宿主及验收器只用 ES2022 类型；浏览器端另加 DOM 类型，不靠已安装的引擎或 Vite 补全声明。
 - `npm run verify:stability`：运行[千局压力检查与 gzip 预算](scripts/README.md#框架稳定性回归)。也可用 `npm run stress` 单独检查生命周期。
-- `npm run verify`：检查、测试、运行稳定性回归与 `verify:examples` 玩法验收、构建库与内置示例，再运行原生小游戏模拟验证、仓库内脚手架验证和 `verify:package` 离线装包测试。不会遍历或重建自建游戏，也不替代真机测试。
+- `npm run verify`：验证框架、宿主、内置示例、脚手架和离线安装包，不构建 `games/` 下的已有项目。游戏验证单独运行，例如 `npm run verify:dragon` 包含三种 Web 构建及微信、抖音小游戏模拟验证，不替代真机测试。
 - `npm run verify:standalone`：在系统临时目录生成独立项目，安装依赖、移动后离线重装、检查开发服务与预览、构建三个后端，最后清理。首次获取工具和引擎依赖可能需要联网，故不并入常规验证。
 - `npm run size`：分别报告核心、适配器和完整示例的原始字节数与逐文件 gzip 之和。完整示例已含所用框架代码，无需重复相加。

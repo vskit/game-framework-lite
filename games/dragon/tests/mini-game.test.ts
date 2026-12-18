@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountDragon } from "../examples/dragon/mini-game.ts";
-import { summary } from "../examples/dragon/model.ts";
-import { demonstration } from "../examples/dragon/replay.ts";
-import { session } from "../examples/dragon/session.ts";
-import { device } from "./mini-device.ts";
+import { mountDragon } from "../mini-game.ts";
+import { summary } from "../model.ts";
+import { demonstration } from "../replay.ts";
+import { session } from "../session.ts";
+import { device } from "../../../tests/mini-device.ts";
 
 const flush = () => new Promise<void>(resolve => setImmediate(resolve));
 

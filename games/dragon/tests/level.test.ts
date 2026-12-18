@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import raw from "../examples/dragon/practice.json" with { type: "json" };
-import { parseLevel, birthY, gateY } from "../examples/dragon/level.ts";
-import { createClimb } from "../examples/dragon/model.ts";
-import { demonstration } from "../examples/dragon/replay.ts";
-import { session } from "../examples/dragon/session.ts";
+import raw from "../practice.json" with { type: "json" };
+import { parseLevel, birthY, gateY } from "../level.ts";
+import { createClimb } from "../model.ts";
+import { demonstration } from "../replay.ts";
+import { session } from "../session.ts";
 
 test("level importer rejects typos, impossible respawns and overlapping stones", () => {
   for (const bad of [{ typo: 1 }, { gap: 555.5 }, { gateOffset: 240 }, { rows: [] },

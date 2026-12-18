@@ -18,5 +18,5 @@
 
 - `miniImage` 把平台图片事件转成 Promise，可作为 `AssetManager` 的加载函数。素材路径以发布包为准。
 - `miniStorage` 提供 `saveSlot` 所需的同步字符串存储。`miniAudio` 按音效名复用原生音频对象，退出时调用 `dispose()`。
-- `npm run build` 只编译适配器到 `dist/mini/`，不会生成可交给平台的项目。完整入口、资源生成和开发者工具导入步骤见 [跨端示例](../examples/dragon/README.md)。
+- `npm run build` 只编译适配器到 `dist/mini/`，不会生成可交给平台的项目。`npm run verify:mini` 单独构建并模拟验证[跃龙门的微信与抖音工程](../games/dragon/README.md#微信与抖音小游戏)。
 - [模拟设备](../tests/mini-device.ts) 用于离线验证触控、窗口和生命周期；真机仍需确认平台 API、音效、字体和屏幕适配。

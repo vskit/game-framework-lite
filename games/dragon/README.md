@@ -1,8 +1,8 @@
-# 跃龙门 · 跨端示例
+# 跃龙门 · 跨端游戏
 
 [返回框架首页](../../README.md) · [Web 适配](../../web/README.md) · [小游戏宿主](../../mini/README.md)
 
-示例 ID 为 `dragon`。以下命令均在仓库根目录执行。安装依赖后运行 `npm run dev`，或用 `npm run game -- dev dragon pixi` 指定后端。
+项目 ID 为 `dragon`。以下命令均在仓库根目录执行。安装依赖后运行 `npm run game -- dev dragon`，或用 `npm run game -- dev dragon pixi` 指定后端。根目录的 `npm run dev` 启动框架示例，不启动本游戏。
 
 打开终端显示的地址。点按画面左半边或右半边向对应方向跳跃，也可使用 `←`、`→` 或 `A`、`D`。空中可以继续点按，每次重置跳跃速度；单跳不够越过第一排石头。空格或 Esc 暂停、继续。点击「示范」可以先看一次正常输入通关。
 
@@ -10,22 +10,24 @@
 
 ## 切换 Web 渲染器
 
-一个仓库，一份玩法，三个构建目标。每次启动开发服务或生产构建时选一个后端，不在玩家设备上下载三套引擎切换。停止开发服务后换一条命令即可，不需要改源码。`npm run dev` 默认为 Canvas 2D。
+每次开发或生产构建时只选择一个后端。[game.json](game.json) 指定默认 Canvas 2D，命令行参数只影响本次运行。
 
-- Canvas 2D：`npm run dev:canvas`，发布用 `npm run build:canvas`，产物 `dist/demo/`（保留第一阶段路径）。
-- PixiJS 8.23.0：`npm run dev:pixi`，发布用 `npm run build:pixi`，产物 `dist/pixi/`。使用 WebGLRenderer，不另开 Pixi Ticker。
-- LayaAir 3.3.0：`npm run dev:laya`，发布用 `npm run build:laya`，产物 `dist/laya/`。需要 WebGL，必须整体部署，包含相对路径 `laya-engine/` 下的两份脚本。
+- Canvas 2D：`npm run game -- build dragon canvas`，产物 `dist/games/dragon/canvas/`。
+- PixiJS 8.23.0：`npm run game -- build dragon pixi`，产物 `dist/games/dragon/pixi/`。使用 WebGLRenderer，不另开 Pixi Ticker。
+- LayaAir 3.3.0：`npm run game -- build dragon laya`，产物 `dist/games/dragon/laya/`。需要 WebGL，必须整体部署，包含相对路径 `laya-engine/` 下的两份脚本。
 
 同时体验三种产物：
 
 ```sh
-npm run build:all
+npm run game -- build dragon all
 npm run preview:all
 ```
 
-默认访问 [Canvas](http://127.0.0.1:4180/demo/)、[PixiJS](http://127.0.0.1:4180/pixi/)、[LayaAir](http://127.0.0.1:4180/laya/)。若端口已占用，以终端显示的实际端口为准。请保留目录末尾的 `/`。
+默认访问 [Canvas](http://127.0.0.1:4180/games/dragon/canvas/)、[PixiJS](http://127.0.0.1:4180/games/dragon/pixi/)、[LayaAir](http://127.0.0.1:4180/games/dragon/laya/)。若端口已占用，以终端显示的实际端口为准。请保留目录末尾的 `/`。
 
-用 `npm run headless -- 2026` 对照无画面结果：默认水道第 371 帧通关，越过 7 道、跳跃 27 次、复活 0 次。在 Web 地址后加 `?bench=1`，检查 `#surface` 上的 `data-benchmark` 是否含 `ok: true`。
+`npm run game -- check dragon` 运行项目类型检查、[游戏测试](tests/) 和玩法验收。`npm run verify:dragon` 还会构建三种 Web 后端并执行微信、抖音模拟验证。
+
+用 `npm run headless:dragon -- 2026` 对照无画面结果：默认水道第 371 帧通关，越过 7 道、跳跃 27 次、复活 0 次。在 Web 地址后加 `?bench=1`，检查 `#surface` 上的 `data-benchmark` 是否含 `ok: true`。
 
 `npm run --silent game -- accept dragon` 直接重放 [玩法规格](game.spec.json) 里的固定指令，覆盖第 73 帧撞石、复活和七关通关。[验收驱动](acceptance.ts) 使用当前默认水道，不重新搜索路径。若调整 `level.json`，先确认旧录像失效是否符合设计，再审查输入和预期。
 
@@ -48,11 +50,11 @@ npm run build:mini
 
 宿主 `mini/host.ts` 按照安全区和菜单胶囊位置等比缩放 800×1600 画面，忽略留白触摸，处理 `clientX/Y` 与 `screenX/Y`。运行时使用本地 PNG、WAV 和平台同步存储。两个平台各自保存成绩与开关，不跨平台同步。切到后台时停止帧循环与音效，飞行中的局返回前台后需点「继续」。
 
-`images/` 包含 7 张贴图，其中 `sheet.png` 合并了锦鲤的 5 个姿态、两种岩石、水纹、气泡、花瓣和闪光。Web 启动时解码 5 张 WebP 并生成图集，小游戏在构建时预先绘制，运行时直接加载 PNG。两端共用 `examples/dragon/sheet.ts` 的 512×128 布局和 `art.ts` 的绘制逻辑。合图减少了贴图数量，不保证压缩后的包体更小。
+`images/` 包含 7 张贴图，其中 `sheet.png` 合并了锦鲤的 5 个姿态、两种岩石、水纹、气泡、花瓣和闪光。Web 启动时解码 5 张 WebP 并生成图集，小游戏在构建时预先绘制，运行时直接加载 PNG。两端共用 [sheet.ts](sheet.ts) 的 512×128 布局和 `art.ts` 的绘制逻辑。合图减少了贴图数量，不保证压缩后的包体更小。
 
 ### 离线验证与真机检查
 
-`npm run verify:mini` 重建两份工程，在独立 JS 环境中分别提供模拟的 `wx`、`tt` 和帧时钟，直接执行生成的 `game.js`，解码 PNG 并实际绘制，校验音频文件头、触控、暂停、复活、存档与示范通关。执行 `node examples/dragon/verify-mini.mjs --screens` 可将模拟画面写到 `.tools/screens/`。构建报告是生成文件的原始字节合计，不是平台上传时显示的压缩包大小。
+`npm run verify:mini` 重建两份工程，在独立 JS 环境中分别提供模拟的 `wx`、`tt` 和帧时钟，直接执行生成的 `game.js`，解码 PNG 并实际绘制，校验音频文件头、触控、暂停、复活、存档与示范通关。执行 `node games/dragon/verify-mini.mjs --screens` 可将模拟画面写到 `.tools/screens/`。构建报告是生成文件的原始字节合计，不是平台上传时显示的压缩包大小。
 
 此检查不替代官方开发者工具和设备验收。导入后请在目标平台确认：
 
@@ -65,9 +67,9 @@ npm run build:mini
 
 ## 调试一局《跃龙门》
 
-运行 `npm run dev`，在终端给出的开发地址后加 `?debug=1`。也适用于 `dev:pixi` 和 `dev:laya`。调试台只在开发服务器启用，`?bench=1` 优先；生产构建检查调试台与命令行模块不进入页面。
+运行 `npm run game -- dev dragon`，在终端给出的开发地址后加 `?debug=1`。也适用于指定 `pixi` 和 `laya` 后端。调试台只在开发服务器启用，`?bench=1` 优先；生产构建检查调试台与命令行模块不进入页面。
 
-1. 点击「导入录像」，选择 `examples/dragon/stone-73.replay.json`。默认停在第 73 帧：锦鲤碰到第二排中间的岩石，位置约 `(54.70, 673.17)`。
+1. 点击「导入录像」，选择 `games/dragon/stone-73.replay.json`。默认停在第 73 帧：锦鲤碰到第二排中间的岩石，位置约 `(54.70, 673.17)`。
 2. 点击「上一帧」回到 72 帧，此时还在飞行。红圈是鱼的碰撞范围，黄框是石头，绿线是龙门有效区。再点「下一帧」重现撞石。
 3. 点击「返回实玩」回到检查前的游戏。也可以自己玩一局后点「检查本局」，拖动进度条，或「导出录像」保存可在其他渲染器和 Node 中读取的 JSON。录像是控制输入和关卡数据，不是视频。
 
@@ -76,8 +78,8 @@ npm run build:mini
 在仓库根目录执行。`--silent` 使标准输出只有一个 JSON 对象，参数错误和录像校验错误输出到标准错误，退出码为 1；正常撞石是模拟结果，退出码为 0。
 
 ```sh
-npm run --silent lab -- inspect --replay examples/dragon/stone-73.replay.json --at 72
-npm run --silent lab -- inspect --level examples/dragon/practice.json --seed 2026 --out practice-run.json
+npm run --silent lab -- inspect --replay games/dragon/stone-73.replay.json --at 72
+npm run --silent lab -- inspect --level games/dragon/practice.json --seed 2026 --out practice-run.json
 npm run --silent lab -- batch --seed 0 --count 10000
 npm run --silent lab -- batch --seed 0 --count 1000 --interval 14 --out first-loss.json
 ```
@@ -88,7 +90,7 @@ npm run --silent lab -- batch --seed 0 --count 1000 --interval 14 --out first-lo
 
 ### 关卡与录像协议
 
-`examples/dragon/level.json` 是默认水道；`practice.json` 是三排练习样例。修改默认文件会影响开发页和下一次构建。只想离线试算，可给 CLI 传 `--level`，不需要修改工程。
+`games/dragon/level.json` 是默认水道；`practice.json` 是三排练习样例。修改默认文件会影响开发页和下一次构建。只想离线试算，可给 CLI 传 `--level`，不需要修改工程。
 
 - `rows` 包含 1–24 排，每项为 `null`（按种子生成），或三个从小到大的整数 X 坐标，范围 `[-365,365]`，相邻至少相距 65。固定某一排不会打乱后面随机行的抽样顺序。
 - `gap` 为排距，整数 300–900；`gateOffset` 是最后一排到龙门的距离，至少 `ceil(gap / 2) + 100`，最多 1000。校验仅保证数据合法，不保证可通关。
@@ -107,7 +109,7 @@ await dragonLab.resume();
 
 ## 迁移边界
 
-- `examples/dragon/model.ts` 保留原作 800×1600、正 Y 朝上、出生点 `(0,-200)`、首排高度 100、间隔 600、每排 3 块石头、龙门高度 4200。用 60 Hz 线性阻尼、重力和圆对矩形碰撞近似 Cocos 刚体；种子排布、相机跟随和门内判定经过调整，不保证 Box2D 轨迹逐帧相同。
+- [model.ts](model.ts) 保留原作 800×1600、正 Y 朝上、出生点 `(0,-200)`、首排高度 100、间隔 600、每排 3 块石头、龙门高度 4200。用 60 Hz 线性阻尼、重力和圆对矩形碰撞近似 Cocos 刚体；种子排布、相机跟随和门内判定经过调整，不保证 Box2D 轨迹逐帧相同。
 - `session.ts` 隔离暂停、录制和回放；`replay.ts` 搜索可行的点按序列，通过同一个 `step()` 驱动示范，不跳关、不修改鱼的位置。`scene.ts` 负责镜头投影、瀑布滚动、气泡、岩石与化龙。`main.ts` 连接 Web 服务、控制按钮和渲染器。
-- `examples/dragon/assets/` 的五张 WebP 来自原 `fish-to-dragon-master/assets/Pictures/` 的 `koifish`、`dragon_gate`、`dragon`、`stone1`、`stone3` PNG，已裁边和压缩。瀑布、山景与提示音重新制作。构建不需要原工程或 Cocos。复用框架不代表获得这些游戏素材的分发许可。
+- [assets/](assets/) 的五张 WebP 来自原 `fish-to-dragon-master/assets/Pictures/` 的 `koifish`、`dragon_gate`、`dragon`、`stone1`、`stone3` PNG，已裁边和压缩。瀑布、山景与提示音重新制作。构建不需要原工程或 Cocos。复用框架不代表获得这些游戏素材的分发许可。
 - 本阶段不包含原作的抖音广告、录屏或分享 SDK。复活无需广告。使用其他平台时替换宿主的输入、生命周期、存储、音效及绘制实现；当前 Web 表现使用 DOM 和离屏 Canvas，不可直接当成原生小游戏包。
