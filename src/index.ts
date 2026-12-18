@@ -5,3 +5,4 @@ export { Game, type Context, type Controller, type Module, type Update, type Wor
 export { FixedStep, InputTape, playback, seededRandom, type Replay } from "./simulation.ts";
 export { clamp, lerp, distanceSquared, intersects, type Vector2, type Rect, type Circle } from "./math.ts";
 export { Pool, type PoolOptions } from "./pool.ts";
+export { StateMachine, type Transitions } from "./fsm.ts";

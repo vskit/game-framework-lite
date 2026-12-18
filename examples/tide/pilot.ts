@@ -1,4 +1,4 @@
-import { FixedStep, InputTape, playback, type Replay } from "../../src/index.ts";
+import { FixedStep, InputTape, playback, StateMachine, type Replay } from "../../src/index.ts";
 import { createVoyage, HZ, type Lane } from "./model.ts";
 
 export async function createPilot(seed: number, replay?: Replay<Lane>) {
@@ -8,11 +8,17 @@ export async function createPilot(seed: number, replay?: Replay<Lane>) {
   const tape = new InputTape<Lane>(seed);
   const recorded = replay && playback(replay);
   let target: Lane = state.lane;
-  let paused = false;
-  let started = !!replay;
+  const mode = new StateMachine<"ready" | "playing" | "paused" | "ended", "start" | "toggle" | "finish">(
+    replay ? "playing" : "ready", {
+      ready: { start: "playing", toggle: "playing" },
+      playing: { toggle: "paused", finish: "ended" },
+      paused: { toggle: "playing" },
+      ended: {},
+    },
+  );
 
   function advance() {
-    if (state.phase !== "sailing") return;
+    if (mode.state !== "playing") return;
     if (recorded) {
       const frame = recorded.next();
       if (frame.done) throw new Error("Recording ended before arrival");
@@ -22,26 +28,25 @@ export async function createPilot(seed: number, replay?: Replay<Lane>) {
       tape.record(commands);
       voyage.step(commands);
     }
+    if (state.phase !== "sailing") mode.send("finish");
   }
 
   return {
     state,
-    get started() { return started; },
-    get paused() { return paused; },
+    get started() { return mode.state !== "ready"; },
+    get paused() { return mode.state === "paused"; },
     get replaying() { return !!recorded; },
     get target() { return target; },
     steer(lane: Lane) {
-      if (recorded || paused || state.phase !== "sailing") return;
-      started = true;
+      if (recorded || mode.state === "paused" || mode.state === "ended") return;
+      mode.send("start");
       target = lane;
     },
     toggle() {
-      if (!started) started = true;
-      else paused = !paused;
-      timer.reset();
+      if (mode.send("toggle")) timer.reset();
     },
     frame(dt: number) {
-      if (started && !paused) timer.advance(dt, advance);
+      if (mode.state === "playing") timer.advance(dt, advance);
     },
     recording: () => replay ?? tape.snapshot(),
     dispose: voyage.dispose,
