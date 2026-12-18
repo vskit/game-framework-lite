@@ -40,6 +40,8 @@ npm run build:mini
 
 宿主 `mini/host.ts` 按照安全区和菜单胶囊位置等比缩放 800×1600 画面，忽略留白触摸，处理 `clientX/Y` 与 `screenX/Y`。运行时使用本地 PNG、WAV 和平台同步存储。两个平台各自保存成绩与开关，不跨平台同步。切到后台时停止帧循环与音效，飞行中的局返回前台后需点「继续」。
 
+`images/` 包含 7 张贴图，其中 `sheet.png` 合并了锦鲤的 5 个姿态、两种岩石、水纹、气泡、花瓣和闪光。Web 启动时解码 5 张 WebP 并生成图集，小游戏在构建时预先绘制，运行时直接加载 PNG。两端共用 `examples/dragon/sheet.ts` 的 512×128 布局和 `art.ts` 的绘制逻辑。合图减少了贴图数量，不保证压缩后的包体更小。
+
 ### 离线验证与真机检查
 
 `npm run verify:mini` 重建两份工程，在独立 JS 环境中分别提供模拟的 `wx`、`tt` 和帧时钟，直接执行生成的 `game.js`，解码 PNG 并实际绘制，校验音频文件头、触控、暂停、复活、存档与示范通关。执行 `node scripts/verify-mini.mjs --screens` 可将模拟画面写到 `.tools/screens/`。构建报告是生成文件的原始字节合计，不是平台上传时显示的压缩包大小。
@@ -183,6 +185,7 @@ game.dispose(); // 输出 0、1、2；结束时自动解绑
 - 取消世界不会自动终止任意外部 Promise。异步代码要先登记取消动作，等待后检查 `scope.closed` 再修改状态。已加载资源尽早登记释放函数；作用域已关闭时登记会立即释放。
 - `EventBus` 传递瞬时事件，`Signal` 为迟到的订阅者立即提供当前状态。快照建议使用普通数据，不直接序列化带私有字段的类实例。
 - `Pool` 限制闲置数量，拒绝重复或外部归还，销毁时包括已借出的对象。`AssetManager.acquire(scope, key)` 为并发请求共用加载结果，最后一个拥有者退出时释放，加载失败可以重试。
+- `await manager.acquireGroup(scope, keys, (loaded, total, key) => …)` 按键去重并行加载，进度按完成顺序报告，成功返回按输入顺序排列的 `ReadonlyMap`。加载失败、进度回调抛错或作用域提前退出时，整组释放自己的引用，不影响其他使用者。取消不会强制中止底层请求；无人使用的迟到结果由管理器销毁。
 - `StateMachine` 仅允许状态表中列出的动作。`Panels` 按父面板管理子面板，关闭父级时连带解绑子级。`tween` 使用传入的逻辑调度器，示例的暂停面板使用独立 UI 时钟，不影响回放。
 - `Vector2`、`Rect`、`Circle` 为普通结构类型。`intersects` 以左上为矩形原点，要求尺寸和半径非负，边界接触也算相交。
 - `new Entities<T>(scope)` 创建一组归属明确的实体。`spawn(data)` 返回带有独立作用域的句柄；`remove()` 或父级退出都会清理。遍历时删除立即生效，新增实体从下一次遍历开始参与。
@@ -195,10 +198,31 @@ game.dispose(); // 输出 0、1、2；结束时自动解绑
 
 `InputTape` 每个逻辑帧记录一次不可变输入（含空帧），`playback` 按原顺序读取。重放时重建初始状态，使用相同的规则版本、种子、时间步长和输入，不读取系统时间、平台随机数或渲染帧率。它不是跨版本或跨物理引擎的一致性保证。
 
+### 图集、帧动画和粒子
+
+```ts
+import { defineAtlas, frameClip, particleTrack } from "./src/index.ts";
+
+const { frames } = defineAtlas(64, 32, { a: [0, 0, 32, 32], b: [32, 0, 32, 32] });
+const swim = frameClip([frames.a, frames.b], 3, "loop");
+const splash = particleTrack({
+  count: 12, seed: 42, lifetime: 30, mode: "burst",
+  initialize: (_, random) => ({ vx: random() * 6 - 3, vy: -4, gravity: 0.3 }),
+});
+const region = swim.at(5);      // 第 5 个逻辑帧取 frames.b
+const sparks = splash.sample(5); // 距触发时刻 5 帧的局部坐标
+```
+
+- `defineAtlas` 只定义源图像素矩形 `[x, y, width, height]`，检查越界并冻结区域，不负责加载图片。WebGL 线性采样时建议在相邻帧间留透明边距。`frameClip` 支持 `once`（停在末帧）、`loop`、`pingpong`（端点不重复）。
+- `particleTrack` 按种子初始化固定数量的粒子。`burst` 同时出发，`progress === 1` 时隐藏；`stream` 错开相位循环。速度以像素/帧计，角速度以弧度/帧计。`sample` 复用数组和粒子对象，保存快照需复制数据。
+- 两者都按非负整数帧直接采样，可跳帧、倒退。《跃龙门》飞行和失败画面使用逻辑帧，过关闪光以最近一次过关为起点；待机和通关循环动画使用宿主提供的时间，不写入录像。
+
 ### 更换宿主
 
 先看 `examples/tide/headless.ts` 的最小驱动，再对照 `pilot.ts` 如何处理航道指令。`paint.ts` 只在启动时用离屏 Canvas 生成独立插画，`scene.ts` 将当前模型同步到固定精灵槽位。Canvas 后端逐帧绘制；PixiJS 和 LayaAir 各自创建并复用原生精灵和纹理，不上传整帧截图。DOM 负责共享 HUD。
 
-扩展新的 Web 后端时，实现 `web/sprites.ts` 的 `Backend.mount`，提供 `resize`、`present`、`dispose`，在 Vite 的 `targets` 里登记入口，检查构建和基准结果。精灵中心为原点、位置为逻辑像素、旋转为顺时针弧度。当前场景约定创建后不改变精灵顺序和素材，仅更新位置、显隐及旋转。原有 `attachCanvas` 仍可用于自行绘制；`attachSurface` 则统一管理指针、可见性和逐帧驱动。
+扩展新的 Web 后端时，实现 `web/sprites.ts` 的 `Backend.mount`，提供 `resize`、`present`、`dispose`，在 Vite 的 `targets` 里登记入口，检查构建和基准结果。精灵中心为原点、位置为逻辑像素、旋转为顺时针弧度。创建后保持顺序、源图和目标尺寸不变，可更新位置、显隐、旋转、`opacity`（默认 1）和 `region`（默认整图）。复用图集中的区域对象，便于 PixiJS 和 LayaAir 按源图与区域缓存子纹理。LayaAir 上传画布时需声明 sRGB 和预乘透明度，避免半透明光晕过曝。
+
+原有 `attachCanvas` 仍可用于自行绘制；`attachSurface` 则统一管理指针、可见性和逐帧驱动。
 
 本版本不包含完整刚体引擎、音频混音器或小游戏平台 SDK。
