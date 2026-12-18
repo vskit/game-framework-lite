@@ -49,7 +49,8 @@
     "lab": "node examples/dragon/lab.ts",
     "headless:tide": "node examples/tide/headless.ts",
     "build": "tsc && tsc -p tsconfig.web.json && tsc -p tsconfig.mini.json",
-    "verify": "npm run check && npm test && npm run build && npm run build:all && npm run build:tide"
+    "verify:mini": "npm run build:mini && node scripts/verify-mini.mjs",
+    "verify": "npm run check && npm test && npm run build && npm run build:all && npm run build:tide && npm run verify:mini"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1",
