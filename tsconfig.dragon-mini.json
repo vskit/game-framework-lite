@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "include": ["examples/dragon/mini-entry.ts"]
+}
