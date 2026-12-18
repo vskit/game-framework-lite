@@ -12,3 +12,4 @@ export { Panels, type Panel } from "./panels.ts";
 export { Entities, type Entity } from "./entities.ts";
 export { Camera2D } from "./camera.ts";
 export { saveSlot, type StoragePort, type AudioPort } from "./platform.ts";
+export { parseReplay, replayCursor, type ReplayWorld } from "./debug.ts";
