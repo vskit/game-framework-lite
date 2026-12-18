@@ -1,15 +1,35 @@
-export interface CanvasHost {
+export interface SurfaceHost {
   width: number;
   height: number;
-  frame(context: CanvasRenderingContext2D, elapsed: number): void;
   pointer?(x: number, y: number): void;
   suspend?(): void;
 }
 
-/** CSS controls display size. Drawing and pointer coordinates use logical units. */
+export interface CanvasHost extends SurfaceHost {
+  frame(context: CanvasRenderingContext2D, elapsed: number): void;
+}
+
 export function attachCanvas(canvas: HTMLCanvasElement, host: CanvasHost): () => void {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
+  return attachSurface(canvas, {
+    ...host,
+    pointer: (x, y) => host.pointer?.(x, y),
+    suspend: () => host.suspend?.(),
+    frame: dt => host.frame(ctx, dt),
+    resize(width, height) {
+      canvas.width = width;
+      canvas.height = height;
+      ctx.setTransform(width / host.width, 0, 0, height / host.height, 0, 0);
+    },
+  });
+}
+
+/** One game clock for every backend. CSS controls display size. */
+export function attachSurface(canvas: HTMLCanvasElement, host: SurfaceHost & {
+  resize(width: number, height: number): void;
+  frame(elapsed: number): void;
+}): () => void {
   const window = canvas.ownerDocument.defaultView;
   if (!window) throw new Error("Canvas requires an attached document");
   const doc = canvas.ownerDocument;
@@ -19,9 +39,7 @@ export function attachCanvas(canvas: HTMLCanvasElement, host: CanvasHost): () =>
   const resize = () => {
     const bounds = canvas.getBoundingClientRect();
     const scale = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = Math.max(1, Math.round(bounds.width * scale));
-    canvas.height = Math.max(1, Math.round(bounds.height * scale));
-    ctx.setTransform(canvas.width / host.width, 0, 0, canvas.height / host.height, 0, 0);
+    host.resize(Math.max(1, Math.round(bounds.width * scale)), Math.max(1, Math.round(bounds.height * scale)));
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -42,7 +60,7 @@ export function attachCanvas(canvas: HTMLCanvasElement, host: CanvasHost): () =>
   const frame = (timestamp: number) => {
     const dt = last === undefined ? 0 : Math.max(0, (timestamp - last) / 1000);
     last = timestamp;
-    host.frame(ctx, dt);
+    host.frame(dt);
     if (!signal.aborted && !doc.hidden) handle = window.requestAnimationFrame(frame);
   };
   doc.addEventListener("visibilitychange", () => {

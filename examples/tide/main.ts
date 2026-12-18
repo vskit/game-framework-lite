@@ -1,10 +1,12 @@
 import { Scope, type Replay } from "../../src/index.ts";
-import { attachCanvas } from "../../web/canvas.ts";
+import { attachSurface } from "../../web/canvas.ts";
+import { backend } from "../../web/canvas-view.ts";
 import { ROUTE_LENGTH, type Lane } from "./model.ts";
-import { paint } from "./paint.ts";
+import { illustrations } from "./paint.ts";
+import { createScene } from "./scene.ts";
 import { createPilot } from "./pilot.ts";
 
-const canvas = document.querySelector("canvas")!;
+const surface = document.querySelector<HTMLElement>("#surface")!;
 const toggle = document.querySelector<HTMLButtonElement>("#toggle")!;
 const replay = document.querySelector<HTMLButtonElement>("#replay")!;
 const fresh = document.querySelector<HTMLButtonElement>("#fresh")!;
@@ -15,6 +17,11 @@ const route = document.querySelector("#seed")!;
 const progress = document.querySelector("progress")!;
 const count = document.querySelector("#progress")!;
 const scope = new Scope();
+const scene = createScene(illustrations());
+const renderer = await backend.mount(surface, scene.stage);
+scope.defer(renderer.dispose);
+surface.dataset.renderer = backend.name;
+document.title += ` · ${backend.name}`;
 let seed = 2026;
 let pilot = await createPilot(seed);
 let session = scope.child();
@@ -91,19 +98,21 @@ window.addEventListener("keydown", e => {
   }
 }, options);
 
-scope.defer(attachCanvas(canvas, {
-  width: 400,
-  height: 640,
+scope.defer(attachSurface(renderer.canvas, {
+  width: scene.stage.width,
+  height: scene.stage.height,
+  resize: renderer.resize,
   pointer(x) { steer(x < 145 ? 0 : x < 255 ? 1 : 2); },
   suspend() {
     if (pilot.started && !pilot.paused && pilot.state.phase === "sailing") switchMode();
   },
-  frame(ctx, elapsed) {
+  frame(elapsed) {
     const passed = pilot.state.passed;
     if (!pilot.started) idle += elapsed * 60;
     pilot.frame(elapsed);
     if (pilot.state.passed !== passed) refresh();
-    paint(ctx, pilot.state, idle);
+    scene.sync(pilot.state, idle);
+    renderer.present();
   },
 }));
 window.addEventListener("pagehide", event => {
