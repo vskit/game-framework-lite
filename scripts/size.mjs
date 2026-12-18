@@ -2,9 +2,10 @@ import { gzipSync } from "node:zlib";
 import { build } from "vite";
 
 // Keep every public export for standalone entries. The actual game tree-shakes normally.
-async function report(name, entry) {
+async function report(name, entry, mode) {
   const result = await build({
-    configFile: false,
+    configFile: entry ? false : undefined,
+    mode,
     base: "./",
     logLevel: "error",
     build: {
@@ -30,4 +31,4 @@ async function report(name, entry) {
 
 await report("Core (all exports)", "src/index.ts");
 await report("Canvas adapter", "web/canvas.ts");
-await report("Complete demo (HTML + CSS + JS)", undefined);
+for (const mode of ["canvas", "pixi"]) await report(`Demo (${mode})`, undefined, mode);

@@ -1,6 +1,6 @@
 import { Scope, type Replay } from "../../src/index.ts";
 import { attachSurface } from "../../web/canvas.ts";
-import { backend } from "../../web/canvas-view.ts";
+import { backend } from "@renderer";
 import { ROUTE_LENGTH, type Lane } from "./model.ts";
 import { illustrations } from "./paint.ts";
 import { createScene } from "./scene.ts";
@@ -18,10 +18,15 @@ const progress = document.querySelector("progress")!;
 const count = document.querySelector("#progress")!;
 const scope = new Scope();
 const scene = createScene(illustrations());
-const renderer = await backend.mount(surface, scene.stage);
+document.title += ` · ${backend.name}`;
+const renderer = await backend.mount(surface, scene.stage).catch(error => {
+  banner.hidden = false;
+  banner.textContent = `${backend.name} 初始化失败：${String(error)}`;
+  toggle.disabled = fresh.disabled = true;
+  throw error;
+});
 scope.defer(renderer.dispose);
 surface.dataset.renderer = backend.name;
-document.title += ` · ${backend.name}`;
 let seed = 2026;
 let pilot = await createPilot(seed);
 let session = scope.child();

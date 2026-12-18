@@ -2,9 +2,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "rootDir": ".",
+    "paths": { "@renderer": ["./web/canvas-view.ts"] },
     "types": ["node"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "noEmit": true
   },
-  "include": ["tests", "examples"]
+  "include": ["tests", "examples", "web"]
 }

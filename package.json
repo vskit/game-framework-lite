@@ -15,21 +15,30 @@
     "./web": {
       "types": "./dist/web/canvas.d.ts",
       "import": "./dist/web/canvas.js"
+    },
+    "./web/*": {
+      "types": "./dist/web/*.d.ts",
+      "import": "./dist/web/*.js"
     }
   },
   "scripts": {
     "dev": "vite",
-    "build:demo": "vite build --base ./ --outDir dist/demo",
-    "preview": "vite preview --outDir dist/demo",
+    "dev:canvas": "vite --mode canvas",
+    "dev:pixi": "vite --mode pixi",
+    "build:demo": "vite build",
+    "build:canvas": "vite build --mode canvas",
+    "build:pixi": "vite build --mode pixi",
+    "preview": "vite preview",
     "size": "node scripts/size.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p tsconfig.app.json",
     "test": "node --test \"tests/*.test.ts\"",
     "headless": "node examples/tide/headless.ts",
     "build": "tsc && tsc -p tsconfig.web.json",
-    "verify": "npm run check && npm test && npm run build && npm run build:demo"
+    "verify": "npm run check && npm test && npm run build && npm run build:canvas && npm run build:pixi"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "pixi.js": "8.23.0",
     "typescript": "~5.9.3",
     "vite": "^8.4.4"
   }
