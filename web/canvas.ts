@@ -42,15 +42,14 @@ export function attachSurface(canvas: HTMLElement, host: SurfaceHost & {
   const signal = events.signal;
 
   const resize = () => {
+    if (signal.aborted) return;
     const bounds = canvas.getBoundingClientRect();
     const scale = Math.min(window.devicePixelRatio || 1, 3);
     host.resize(Math.max(1, Math.round(bounds.width * scale)), Math.max(1, Math.round(bounds.height * scale)));
   };
   const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
-  resize();
-  canvas.addEventListener("pointerdown", e => {
-    if (!e.isPrimary || e.button !== 0) return;
+  const pointer = (e: PointerEvent) => {
+    if (doc.hidden || !e.isPrimary || e.button !== 0) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width && rect.height) {
       // clientX/Y 和布局矩形都使用 CSS 像素，按比例映射即可，不能再乘设备像素比。
@@ -59,27 +58,42 @@ export function attachSurface(canvas: HTMLElement, host: SurfaceHost & {
         (e.clientY - rect.top) * host.height / rect.height,
       );
     }
-  }, { signal });
+  };
 
   let last: number | undefined;
-  let handle: number;
+  let handle: number | undefined;
   const frame = (timestamp: number) => {
+    if (signal.aborted || doc.hidden) return;
+    handle = undefined;
     const dt = last === undefined ? 0 : Math.max(0, (timestamp - last) / 1000);
     last = timestamp;
     host.frame(dt);
     if (!signal.aborted && !doc.hidden) handle = window.requestAnimationFrame(frame);
   };
-  doc.addEventListener("visibilitychange", () => {
-    window.cancelAnimationFrame(handle);
+  const visibility = () => {
+    if (handle !== undefined) window.cancelAnimationFrame(handle);
+    handle = undefined;
     // 恢复后第一帧的 dt 为零，避免把用户停留在后台的时间补算进玩法。
     last = undefined;
     if (doc.hidden) host.suspend?.();
     else handle = window.requestAnimationFrame(frame);
-  }, { signal });
-  handle = window.requestAnimationFrame(frame);
-  return () => {
+  };
+  const detach = () => {
+    if (signal.aborted) return;
     events.abort();
     observer.disconnect();
-    window.cancelAnimationFrame(handle);
+    if (handle !== undefined) window.cancelAnimationFrame(handle);
   };
+  // 首次 resize 也会执行外部代码；挂载失败时调用方尚未拿到 detach。
+  try {
+    observer.observe(canvas);
+    resize();
+    canvas.addEventListener("pointerdown", pointer, { signal });
+    doc.addEventListener("visibilitychange", visibility, { signal });
+    if (!doc.hidden) handle = window.requestAnimationFrame(frame);
+    return detach;
+  } catch (error) {
+    detach();
+    throw error;
+  }
 }

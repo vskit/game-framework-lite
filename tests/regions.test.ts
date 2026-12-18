@@ -3,11 +3,26 @@ import test from "node:test";
 import { createCanvas } from "@napi-rs/canvas";
 import { defineAtlas } from "../src/index.ts";
 import { backend } from "../web/canvas-view.ts";
+import { cleanup } from "../web/cleanup.ts";
 import { textureCache } from "../web/regions.ts";
 import { drawSprites } from "../mini/host.ts";
 import type { Ink, MiniImage } from "../mini/api.ts";
 
 const { frames } = defineAtlas(16, 8, { red: [0, 0, 8, 8], blue: [8, 0, 8, 8] });
+
+test("renderer rollback preserves the upload error, tolerates reentry and removes the surface last", () => {
+  const freed: string[] = [];
+  const failed = Error("upload");
+  const renderer = cleanup([
+    () => { freed.push("node"); renderer.dispose(); },
+    () => { throw Error("texture"); },
+    () => freed.push("surface"),
+  ]);
+  assert.throws(() => renderer.rollback(failed), (error: unknown) =>
+    error instanceof AggregateError && error.errors[0] === failed && error.errors[1] instanceof AggregateError);
+  renderer.dispose();
+  assert.deepEqual(freed, ["node", "surface"]);
+});
 
 test("GPU views share a sheet, keep distinct image identities and release before the root", () => {
   let uploads = 0;
@@ -21,6 +36,22 @@ test("GPU views share a sheet, keep distinct image identities and release before
   cache.dispose();
   cache.dispose();
   assert.deepEqual(released, ["root1:0/false", "root1:8/false", "root1/true", "root2:8/false", "root2/true"]);
+});
+
+test("one failing GPU release does not strand other textures or allow a second release", () => {
+  const freed: string[] = [];
+  const cache = textureCache(() => "root", (_, r) => String(r.x), texture => {
+    freed.push(texture);
+    if (texture === "0") throw Error("lost context");
+  });
+  const image = {} as HTMLCanvasElement;
+  cache.get(image, frames.red);
+  cache.get(image, frames.blue);
+  cache.get({} as HTMLCanvasElement);
+  assert.throws(() => cache.dispose(), AggregateError);
+  cache.dispose();
+  assert.deepEqual(freed, ["0", "8", "root", "root"]);
+  assert.throws(() => cache.get(image), /disposed/);
 });
 
 test("web and mini Canvas crop the same frame, honor opacity and leave the context clean", async () => {
@@ -46,5 +77,10 @@ test("web and mini Canvas crop the same frame, honor opacity and leave the conte
   ctx.clearRect(0, 0, 8, 8);
   drawSprites(ctx as unknown as Ink, [{ ...sprite, image: sheet as unknown as MiniImage }]);
   assert.deepEqual(ctx.getImageData(4, 4, 1, 1).data, web);
+  assert.equal(ctx.globalAlpha, 1);
+  ctx.drawImage = () => { throw Error("draw"); };
+  assert.throws(() => renderer.present(), /draw/);
+  assert.equal(ctx.globalAlpha, 1);
+  assert.throws(() => drawSprites(ctx as unknown as Ink, [{ ...sprite, image: sheet as unknown as MiniImage }]), /draw/);
   assert.equal(ctx.globalAlpha, 1);
 });

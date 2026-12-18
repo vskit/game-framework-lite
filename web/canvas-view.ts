@@ -20,15 +20,16 @@ export const backend: Backend = {
         for (const sprite of stage.sprites) {
           if (!sprite.visible) continue;
           ctx.save();
-          ctx.translate(sprite.x, sprite.y);
-          ctx.rotate(sprite.rotation);
-          const { image, width, height, region } = sprite;
-          ctx.globalAlpha = sprite.opacity ?? 1;
-          // 旋转中心已移到精灵中心；目标矩形从负半宽、负半高开始，裁切区域仍用源图坐标。
-          if (region) {
-            ctx.drawImage(image, region.x, region.y, region.width, region.height, -width / 2, -height / 2, width, height);
-          } else ctx.drawImage(image, -width / 2, -height / 2, width, height);
-          ctx.restore();
+          try {
+            ctx.translate(sprite.x, sprite.y);
+            ctx.rotate(sprite.rotation);
+            const { image, width, height, region } = sprite;
+            ctx.globalAlpha = sprite.opacity ?? 1;
+            // 旋转中心已移到精灵中心；裁切区域仍用源图坐标。
+            if (region) {
+              ctx.drawImage(image, region.x, region.y, region.width, region.height, -width / 2, -height / 2, width, height);
+            } else ctx.drawImage(image, -width / 2, -height / 2, width, height);
+          } finally { ctx.restore(); }
         }
       },
       dispose() { canvas.remove(); },

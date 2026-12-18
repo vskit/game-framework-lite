@@ -103,11 +103,13 @@ export function attachMini(api: MiniAPI, clock: FrameClock, app: MiniApp) {
   function dispose() {
     if (closed) return;
     closed = true;
-    stop();
-    api.offTouchStart(touch);
-    api.offHide(hide);
-    api.offShow(show);
-    api.offWindowResize?.(resize);
+    // 平台解绑可能抛错。先让残留回调失效，再逐一尝试解绑，不能漏掉其余监听。
+    const errors: unknown[] = [];
+    for (const release of [stop, () => api.offTouchStart(touch), () => api.offHide(hide),
+      () => api.offShow(show), () => api.offWindowResize?.(resize)]) {
+      try { release(); } catch (error) { errors.push(error); }
+    }
+    if (errors.length) throw new AggregateError(errors, "Mini host cleanup failed");
   }
   resize();
   try {
@@ -117,7 +119,9 @@ export function attachMini(api: MiniAPI, clock: FrameClock, app: MiniApp) {
     api.onWindowResize?.(resize);
     if (!hidden) handle = clock.request(frame);
   } catch (error) {
-    dispose();
+    try { dispose(); } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], "Mini host setup and cleanup failed");
+    }
     throw error;
   }
   return dispose;
@@ -145,12 +149,13 @@ export function drawSprites(ctx: Ink, sprites: readonly Sprite[]) {
       continue;
     }
     ctx.save();
-    ctx.globalAlpha = s.opacity ?? 1;
-    ctx.translate(s.x, s.y);
-    ctx.rotate(s.rotation);
-    const r = s.region;
-    if (r) ctx.drawImage(s.image, r.x, r.y, r.width, r.height, -s.width / 2, -s.height / 2, s.width, s.height);
-    else ctx.drawImage(s.image, -s.width / 2, -s.height / 2, s.width, s.height);
-    ctx.restore();
+    try {
+      ctx.globalAlpha = s.opacity ?? 1;
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rotation);
+      const r = s.region;
+      if (r) ctx.drawImage(s.image, r.x, r.y, r.width, r.height, -s.width / 2, -s.height / 2, s.width, s.height);
+      else ctx.drawImage(s.image, -s.width / 2, -s.height / 2, s.width, s.height);
+    } finally { ctx.restore(); }
   }
 }

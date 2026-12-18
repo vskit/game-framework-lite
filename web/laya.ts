@@ -1,5 +1,6 @@
 import type { Backend } from "./sprites.ts";
 import { textureCache } from "./regions.ts";
+import { cleanup } from "./cleanup.ts";
 
 // 官方 3.3 脚本通过全局变量提供 API。只在适配器内声明用到的部分，不向玩法暴露引擎类型。
 interface Texture { destroy(): void }
@@ -53,8 +54,12 @@ export const backend: Backend = {
     frame.title = "LayaAir 3.3";
     frame.tabIndex = -1;
     frame.style.cssText = "display:block;width:100%;height:100%;border:0;pointer-events:none";
-    root.append(frame);
+    // 即使创建到一半也要按节点、纹理、位图、窗口的顺序释放。
+    const sprites: Array<() => void> = [], bitmaps: Array<() => void> = [];
+    const releases = [cleanup(sprites).dispose, cleanup(bitmaps).dispose, () => frame.remove()];
+    const { dispose, rollback } = cleanup(releases);
     try {
+      root.append(frame);
       const doc = frame.contentDocument!;
       await load(doc, "laya.core.js");
       await load(doc, "laya.webgl_2D.js");
@@ -62,17 +67,18 @@ export const backend: Backend = {
       await Laya.init({ designWidth: stage.width, designHeight: stage.height, scaleMode: "showall" });
       Laya.stage.screenAdaptationEnabled = false;
       const canvas = Laya.Browser.mainCanvas.source;
-      const bitmaps: Bitmap[] = [];
       const textures = textureCache<Texture>(image => {
         // 画布颜色已是 sRGB。创建纹理和上传像素都声明预乘透明度，
         // 否则半透明边缘会被再次做伽马转换，出现发白的光晕。
         const bitmap = new Laya.Texture2D(image.width, image.height, Laya.TextureFormat.R8G8B8A8, false, false, true, true);
+        bitmaps.push(() => bitmap.destroy());
         bitmap.setImageData(image, true, false);
-        bitmaps.push(bitmap);
         return new Laya.Texture(bitmap);
       }, (sheet, r) => Laya.Texture.create(sheet, r.x, r.y, r.width, r.height), texture => texture.destroy());
+      releases.splice(1, 0, textures.dispose);
       const nodes = stage.sprites.map(item => {
         const node = new Laya.Sprite();
+        sprites.push(() => node.destroy());
         node.texture = textures.get(item.image, item.region);
         node.size(item.width, item.height);
         node.pivot(item.width / 2, item.height / 2);
@@ -101,19 +107,10 @@ export const backend: Backend = {
             node.rotation = item.rotation * 180 / Math.PI;
           });
         },
-        dispose() {
-          try {
-            for (const { node } of nodes) node.destroy();
-            textures.dispose();
-            for (const bitmap of bitmaps) bitmap.destroy();
-          } finally {
-            frame.remove();
-          }
-        },
+        dispose,
       };
     } catch (error) {
-      frame.remove();
-      throw error;
+      return rollback(error);
     }
   },
 };

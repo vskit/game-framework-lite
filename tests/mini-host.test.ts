@@ -50,6 +50,17 @@ test("mini host maps both touch shapes, suspends exactly once and never catches 
   assert.deepEqual(d.events, {});
 });
 
+test("mini registration errors survive failed cleanup and other listeners still detach", () => {
+  const d = device();
+  const failed = Error("request");
+  d.clock.request = () => { throw failed; };
+  d.api.offTouchStart = () => { throw Error("unbind"); };
+  assert.throws(() => attachMini(d.api, d.clock, {
+    width: 800, height: 1600, frame() {}, pointer() {}, suspend() {},
+  }), (error: unknown) => error instanceof AggregateError && error.errors[0] === failed);
+  assert.deepEqual(Object.keys(d.events), ["touch"]);
+});
+
 test("native services handle missing saves, image failure, context reuse and cleanup", async () => {
   const d = device();
   const store = miniStorage(d.api);

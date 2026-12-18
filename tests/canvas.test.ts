@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { attachCanvas } from "../web/canvas.ts";
+import { attachCanvas, attachSurface } from "../web/canvas.ts";
 
 test("Canvas host maps high-DPI input, skips hidden time and detaches listeners", t => {
   let pending: FrameRequestCallback | undefined;
@@ -52,4 +52,40 @@ test("Canvas host maps high-DPI input, skips hidden time and detaches listeners"
   assert.deepEqual(positions, [[200, 80]]);
   assert.equal(typeof pending, "undefined");
   assert.ok(disconnected);
+});
+
+test("a failed initial resize disconnects the observer; late callbacks after detach are inert", t => {
+  const original = globalThis.ResizeObserver;
+  t.after(() => { globalThis.ResizeObserver = original; });
+  let resize!: () => void, frame!: FrameRequestCallback;
+  let disconnected = 0, draws = 0;
+  globalThis.ResizeObserver = class {
+    constructor(callback: ResizeObserverCallback) { resize = () => callback([], this); }
+    observe() {}
+    unobserve() {}
+    disconnect() { disconnected++; }
+  };
+  const doc = Object.assign(new EventTarget(), {
+    hidden: true,
+    defaultView: {
+      requestAnimationFrame(fn: FrameRequestCallback) { frame = fn; return 1; },
+      cancelAnimationFrame() {},
+    },
+  });
+  const canvas = Object.assign(new EventTarget(), {
+    ownerDocument: doc, getBoundingClientRect: () => ({ width: 80, height: 80 }),
+  }) as unknown as HTMLElement;
+  const host = { width: 80, height: 80, frame() { draws++; }, resize() { draws++; } };
+  assert.throws(() => attachSurface(canvas, { ...host, resize() { throw Error("resize"); } }), /resize/);
+  assert.equal(disconnected, 1);
+  const detach = attachSurface(canvas, host);
+  assert.equal(typeof frame, "undefined");
+  doc.hidden = false;
+  doc.dispatchEvent(new Event("visibilitychange"));
+  detach();
+  detach();
+  frame(42);
+  resize();
+  assert.equal(disconnected, 2);
+  assert.equal(draws, 1);
 });
