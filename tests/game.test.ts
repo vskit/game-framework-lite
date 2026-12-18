@@ -87,3 +87,32 @@ test("disposing during a tick skips remaining controllers", async () => {
   });
   game.step(1);
 });
+
+test("closing a controller detaches only its update, even when two owners share a function", async () => {
+  let updates = 0;
+  const shared = () => { updates++; };
+  const game = new Game({});
+  await game.replace({ modules: [() => [
+    ({ clock, scope }) => {
+      clock.after(scope, 2, () => scope.dispose());
+      return shared;
+    },
+    () => shared,
+  ]] });
+  game.step(1);
+  assert.equal(updates, 2);
+  game.step(1);
+  assert.equal(updates, 3);
+  game.dispose();
+});
+
+test("failed plugins report the original error as well as rollback errors", () => {
+  const game = new Game({});
+  const failed = new Error("install");
+  assert.throws(() => game.use((_, scope) => {
+    scope.defer(() => { throw new Error("rollback"); });
+    throw failed;
+  }), (error: unknown) => error instanceof AggregateError && error.errors[0] === failed &&
+    error.errors[1] instanceof AggregateError);
+  game.dispose();
+});

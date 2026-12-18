@@ -34,21 +34,14 @@ export class AssetManager<Key, T> {
     if (!unique.length) return new Map();
     const group = scope.child();
     let loaded = 0;
-    let settled = false;
-    let detach!: Cleanup;
-    const cancelled = new Promise<never>((_, reject) => {
-      // 即使底层请求没有取消接口，作用域关闭也能让调用方立即结束等待。
-      detach = group.defer(() => {
-        if (!settled) reject(new Error("Asset owner disposed"));
-      });
-    });
     try {
       const tasks = unique.map(async key => {
         const value = await this.acquire(group, key);
         if (!group.closed) progress?.(++loaded, unique.length, key);
         return [key, value] as const;
       });
-      const entries = await Promise.race([Promise.all(tasks), cancelled]);
+      // 每个 acquire 都能独立取消，组无需额外的取消信号。
+      const entries = await Promise.all(tasks);
       if (group.closed) throw new Error("Asset owner disposed");
       return new Map(entries);
     } catch (error) {
@@ -56,9 +49,6 @@ export class AssetManager<Key, T> {
         throw new AggregateError([error, cleanup], "Asset group load and cleanup failed");
       }
       throw error;
-    } finally {
-      settled = true;
-      detach();
     }
   }
 
@@ -80,23 +70,32 @@ export class AssetManager<Key, T> {
     return entry;
   }
 
-  /** 申请一次引用。先登记释放再等待，失败后允许同键重试；不要手动销毁返回的共享资源。 */
+  /** 申请一次引用。作用域退出立即结束本次等待，不取消其他持有者的加载。失败后允许同键重试。 */
   async acquire(scope: Scope, key: Key): Promise<T> {
     if (scope.closed) throw new Error("Asset owner disposed");
     const entry = this.#entries.get(key) ?? this.#create(key);
     entry.refs++;
+    // 只让本次申请提前失败，不改变共享的 ready。已完成的申请释放时不再创建取消异常。
+    let cancel: Cleanup | undefined;
+    const pending = new Promise<T>((resolve, reject) => {
+      cancel = () => reject(new Error("Asset owner disposed"));
+      entry.ready.then(resolve, reject);
+    });
     const release = scope.defer(() => {
+      cancel?.();
       if (--entry.refs !== 0) return;
       if (this.#entries.get(key) === entry) this.#entries.delete(key);
       entry.free?.();
     });
     try {
-      const asset = await entry.ready;
+      const asset = await pending;
       if (scope.closed) throw new Error("Asset owner disposed");
       return asset;
     } catch (error) {
       release();
       throw error;
+    } finally {
+      cancel = undefined;
     }
   }
 }

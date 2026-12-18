@@ -80,3 +80,36 @@ test("a cancelled group rejects before a late texture finishes, without reportin
   finish(9);
   assert.equal(await released, 9);
 });
+
+test("cancelling one pending lease settles it promptly and leaves the shared load alive", async () => {
+  const a = new Scope(), b = new Scope();
+  let finish!: (value: string) => void;
+  const freed: string[] = [];
+  const assets = new AssetManager(() => new Promise<string>(resolve => { finish = resolve; }), s => freed.push(s));
+  const cancelled = assets.acquire(a, "shared");
+  const active = assets.acquire(b, "shared");
+  a.dispose();
+  const outcome = await Promise.race([
+    cancelled.then(() => "unexpected success", error => error.message),
+    new Promise<string>(resolve => setImmediate(() => resolve("still waiting"))),
+  ]);
+  finish("sheet");
+  assert.equal(await active, "sheet");
+  assert.deepEqual(freed, []);
+  b.dispose();
+  assert.deepEqual(freed, ["sheet"]);
+  assert.equal(outcome, "Asset owner disposed");
+});
+
+test("disposing during group progress stops notifications and releases each asset once", async () => {
+  const owner = new Scope();
+  const freed: string[] = [], progress: number[] = [];
+  const assets = new AssetManager((key: string) => key, item => freed.push(item));
+  await assert.rejects(assets.acquireGroup(owner, ["a", "b"], n => {
+    progress.push(n);
+    owner.dispose();
+  }), /disposed/);
+  assert.deepEqual(progress, [1]);
+  assert.deepEqual(freed.sort(), ["a", "b"]);
+  assert.equal(assets.size, 0);
+});

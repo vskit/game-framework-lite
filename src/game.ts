@@ -24,7 +24,7 @@ export interface World<S> {
 interface Session {
   scope: Scope;
   clock: Scheduler;
-  updates: Update[];
+  updates: Set<Update>;
   running: boolean;
 }
 
@@ -45,7 +45,9 @@ export class Game<S> {
     try {
       install(this.services, scope);
     } catch (error) {
-      scope.dispose();
+      try { scope.dispose(); } catch (cleanupError) {
+        throw new AggregateError([error, cleanupError], "Plugin setup and cleanup failed");
+      }
       throw error;
     }
     return this;
@@ -60,7 +62,7 @@ export class Game<S> {
     if (this.#root.closed) throw new Error("Game disposed");
     const previous = this.#current;
     const session: Session = {
-      scope: this.#root.child(), clock: new Scheduler(), updates: [], running: false,
+      scope: this.#root.child(), clock: new Scheduler(), updates: new Set(), running: false,
     };
     this.#current = session;
     const { scope, clock } = session;
@@ -78,8 +80,13 @@ export class Game<S> {
           if (moduleScope.closed) break;
           const owner = moduleScope.child();
           const update = mount({ ...context, scope: owner });
-          // 同一帧中，前面的回调也可能卸载后面的控制器或切换整个世界。
-          if (update) session.updates.push(dt => { if (!owner.closed) update(dt); });
+          if (update) {
+            // 每次挂载独占一个条目，即使复用同一个函数也能单独卸载。
+            // Set 在遍历中跳过已删除项，长驻世界不再逐帧扫描已关闭控制器。
+            const tick: Update = dt => update(dt);
+            session.updates.add(tick);
+            owner.defer(() => session.updates.delete(tick));
+          }
         }
       }
       if (scope.closed) return false;
