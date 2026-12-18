@@ -27,6 +27,8 @@ npm run preview:all
 
 用 `npm run headless -- 2026` 对照无画面结果：默认水道第 371 帧通关，越过 7 道、跳跃 27 次、复活 0 次。在 Web 地址后加 `?bench=1`，检查 `#surface` 上的 `data-benchmark` 是否含 `ok: true`。
 
+`npm run --silent game -- accept dragon` 直接重放 [玩法规格](game.spec.json) 里的固定指令，覆盖第 73 帧撞石、复活和七关通关。[验收驱动](acceptance.ts) 使用当前默认水道，不重新搜索路径。若调整 `level.json`，先确认旧录像失效是否符合设计，再审查输入和预期。
+
 ## 微信与抖音小游戏
 
 在仓库根目录执行 `npm run build:mini` 同时生成两份工程，不需要启动 Web 服务或安装 Cocos。只需要一个平台时：

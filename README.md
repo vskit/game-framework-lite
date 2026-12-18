@@ -36,7 +36,7 @@ npm run game -- dev my-game
 
 ### 工具与产物
 
-- [scripts/](scripts/) — 共用的 [项目命令](scripts/game.mjs)、[构建配置](scripts/projects.mjs)、引擎库校验、包体统计和脚手架验证。只服务于一个游戏的工具放在该游戏目录。
+- [scripts/](scripts/README.md) — 共用的 [项目命令](scripts/game.mjs)、[玩法验收](scripts/acceptance.ts)、[构建配置](scripts/projects.mjs)、引擎库校验、包体统计和脚手架验证。只服务于一个游戏的工具放在该游戏目录。
 - [tests/](tests/) — 框架单测、宿主模拟、脚手架和内置示例回归测试。新游戏自己的测试放在 `games/<id>/`。
 - `dist/` — 自动生成的库、类型声明及各平台发布包。重建会更新对应目录，不在这里修改源码。
 - `node_modules/` 是 npm 安装的依赖；`.tools/` 存放本地工具、引擎缓存和离线验证截图；`coverage/` 是可选覆盖率报告。这些目录不入库。
@@ -64,13 +64,24 @@ npm run game -- preview my-game canvas
 ```
 
 - `create <id> [canvas|pixi|laya]` 不覆盖已有目录。ID 长 1–48 个字符，以小写字母开头，只含小写字母、数字和连字符；不能占用内置示例 ID 或系统设备名。
-- `game.json` 保存默认后端，如 `{"renderer":"canvas"}`。命令行指定的后端仅本次生效。`@renderer` 在构建时解析，玩法模块不需要判断引擎类型。
+- `game.json` 保存默认后端和验收开关，如 `{"renderer":"canvas","acceptance":true}`。命令行指定的后端仅本次生效。`@renderer` 在构建时解析，玩法模块不需要判断引擎类型。
 - `build my-game all` 先检查新游戏，再分别生成三份 Web 产物。只部署 `dist/games/my-game/<后端>/` 中所选的整份目录。首次使用 LayaAir 需下载校验过的脚本，详见 [离线配置](web/README.md)。
 - 脚手架目前只生成 Web 项目。移植到原生小游戏需要接入 [mini 宿主](mini/README.md)，不能将 Web 产物直接导入平台开发者工具。
+
+## 用 AI 协作开发
+
+新项目用 `game.spec.json` 描述目标、操作、玩法规则和固定输入用例，用 `acceptance.ts` 连接真实模型。修改前先读规格，修改后检查关键帧：
+
+```sh
+npm run --silent game -- brief my-game
+npm run --silent game -- accept my-game
+```
+
+两条命令都输出 JSON。`brief` 不执行游戏代码；`accept` 在 Node 中重放用例，报告不符合预期的帧号和状态字段。新项目的 `check` 和 `build` 默认运行验收。详见 [AI 任务示例、组件复用、规格格式及旧项目接入](scripts/README.md)。
 
 ## 维护框架
 
 - `npm run check` / `npm test`：类型检查和仓库测试。自建游戏单独运行 `npm run game -- check <id>`。
 - `npm run build`：生成 `dist/lib/`、`dist/web/`、`dist/mini/` 和类型声明。构建后可在本地通过 `game-framework-lite`、`game-framework-lite/web` 及 `game-framework-lite/mini/host` 等入口导入。
-- `npm run verify`：检查、测试、构建库与内置示例，再运行原生小游戏模拟验证和临时脚手架验证。不会遍历或重建自建游戏，也不替代真机测试。
+- `npm run verify`：检查、测试、运行 `verify:examples` 玩法验收、构建库与内置示例，再运行原生小游戏模拟验证和临时脚手架验证。不会遍历或重建自建游戏，也不替代真机测试。
 - `npm run size`：分别报告核心、适配器和完整示例的原始字节数与逐文件 gzip 之和。完整示例已含所用框架代码，无需重复相加。
