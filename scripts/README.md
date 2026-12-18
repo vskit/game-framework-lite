@@ -6,13 +6,15 @@
 
 ## 从需求到可重放用例
 
-在仓库根目录执行。已有项目不用重复创建。
+以下以仓库内项目为例，在框架根目录执行。已有项目不用重复创建。
 
 ```sh
 npm run game -- create my-game
 npm run --silent game -- brief my-game
 npm run --silent game -- accept my-game
 ```
+
+如果使用 [独立项目](../templates/standalone/README.md)，在游戏根目录直接运行 `npm run --silent brief`、`npm run --silent accept` 和 `npm run check`。规格和驱动协议相同，`brief` 返回 `{ spec }`，无需提供项目 ID。独立项目从 `game-framework-lite/acceptance` 导入类型，构建前固定执行验收。
 
 1. `brief` 读取项目配置与 `game.spec.json`，返回游戏 ID、相对目录、默认渲染器和规格，不执行该游戏的 TypeScript。先确认现有规则、输入和用例，避免把示例或模板改成自己的游戏。
 2. 用一句话写清规则变化，选一个固定种子和最短的输入序列。在 `cases` 中加入能区分旧行为和新行为的检查点。正常路径之外，覆盖边界、失败或重开中的至少一种。

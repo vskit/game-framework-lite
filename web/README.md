@@ -6,7 +6,9 @@
 
 创建项目后，入口从 `@renderer` 导入 `backend`。开发或构建时指定 `canvas`、`pixi`、`laya` 之一，Vite 只打包对应的实现。Canvas 2D 不需要额外渲染库；PixiJS 8 使用 WebGLRenderer；LayaAir 3.3 需要下方两份引擎脚本。
 
-`vite.config.mjs` 和游戏命令共用 `scripts/projects.mjs`，将 `@renderer` 静态解析到唯一实现，并在生产构建阶段校验游戏入口、跨游戏依赖、渲染器和 LayaAir 文件数量。`web/` 下的适配器可通过 `game-framework-lite/web/canvas-view`、`game-framework-lite/web/pixi`、`game-framework-lite/web/laya` 独立导入。需要其他 IDE 或原生工具链时，只需为它增加宿主工程，复用纯逻辑模块，不复制游戏。
+[渲染配置](../scripts/render.mjs) 将 `@renderer` 静态解析到唯一实现，生产构建会检查后端、引擎依赖和验收代码隔离。仓库内还由 [项目配置](../scripts/projects.mjs) 校验游戏入口和跨游戏依赖。独立项目通过 `game-framework-lite/vite` 使用同一套渲染配置，参见 [npm 包接入说明](../scripts/package.md)。
+
+也可以直接从 `game-framework-lite/web/canvas-view`、`game-framework-lite/web/pixi` 或 `game-framework-lite/web/laya` 导入 `backend`。只用 Canvas 时无需安装 PixiJS；选用 PixiJS 时由游戏项目安装 `pixi.js@8.23.0`。
 
 ## LayaAir 首次构建和离线使用
 
@@ -18,7 +20,7 @@
 
 ## 对接新的后端
 
-扩展新的 Web 后端时，实现 `web/sprites.ts` 的 `Backend.mount`，提供 `resize`、`present`、`dispose`，在 `scripts/projects.mjs` 的 `adapters` 里登记入口，检查构建和基准结果。精灵中心为原点、位置为逻辑像素、旋转为顺时针弧度。创建后保持顺序、源图和目标尺寸不变，可更新位置、显隐、旋转、`opacity`（默认 1）和 `region`（默认整图）。复用图集中的区域对象，便于 PixiJS 和 LayaAir 按源图与区域缓存子纹理。LayaAir 上传画布时需声明 sRGB 和预乘透明度，避免半透明光晕过曝。
+扩展新的 Web 后端时，实现 `web/sprites.ts` 的 `Backend.mount`，提供 `resize`、`present`、`dispose`，在 `scripts/render.mjs` 的 `adapters` 里登记入口，检查构建和基准结果。精灵中心为原点、位置为逻辑像素、旋转为顺时针弧度。创建后保持顺序、源图和目标尺寸不变，可更新位置、显隐、旋转、`opacity`（默认 1）和 `region`（默认整图）。复用图集中的区域对象，便于 PixiJS 和 LayaAir 按源图与区域缓存子纹理。LayaAir 上传画布时需声明 sRGB 和预乘透明度，避免半透明光晕过曝。
 
 原有 `attachCanvas` 仍可用于自行绘制；`attachSurface` 则统一管理指针、可见性和逐帧驱动。
 

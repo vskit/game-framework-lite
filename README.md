@@ -6,19 +6,29 @@
 
 ## 先跑起来
 
-安装 Node.js 24 和 npm，在仓库根目录执行：
+安装 Node.js 24 和 npm，在框架仓库根目录执行 `npm ci`。如果 Windows 上只有本地便携版 Node，可先在 PowerShell 执行 `$env:Path = "$PWD\.tools\node-v24.24.0-win-x64;$env:Path"`。新克隆不含便携工具。
+
+**独立游戏项目**：适合单独建库、交付或锁定框架版本。以下命令在框架仓库旁创建一个新目录：
 
 ```sh
-npm ci
+npm run game -- standalone ../my-game
+cd ../my-game
+npm install
+npm run dev
+```
+
+新项目通过 `file:vendor/game-framework-lite-<版本>.tgz` 安装框架，不链接原仓库。提交游戏源码时一并提交 `vendor/` 和首次安装生成的 `package-lock.json`。其他机器可直接在游戏目录执行 `npm ci`。查看[独立项目命令与升级说明](templates/standalone/README.md)。
+
+**仓库内开发**：适合同时修改框架和游戏。以下命令从框架仓库根目录运行，直接使用当前源码和依赖：
+
+```sh
 npm run game -- create my-game
 npm run game -- dev my-game
 ```
 
 打开终端显示的地址。第一次创建后，直接修改 `games/my-game/`，不需要再次执行 `create`。只想体验内置示例可以跳过创建，执行 `npm run dev`。
 
-如果 Windows 上没有全局 Node，但本地已有便携版，可先在 PowerShell 执行 `$env:Path = "$PWD\.tools\node-v24.24.0-win-x64;$env:Path"`。新克隆不含便携工具。
-
-**从哪里开始改？** 改规则看 [model.ts](templates/web/model.ts)，改画面看 [scene.ts](templates/web/scene.ts)，改输入和帧循环看 [main.ts](templates/web/main.ts)。链接指向模板，实际开发请编辑 `games/my-game/` 里的副本。
+**从哪里开始改？** 改规则看 [model.ts](templates/web/model.ts)，改画面看 [scene.ts](templates/web/scene.ts)，改输入和帧循环看 [main.ts](templates/web/main.ts)。链接指向模板，实际开发请编辑游戏目录里的副本。
 
 ## 目录职责
 
@@ -30,7 +40,7 @@ npm run game -- dev my-game
 
 ### 游戏与模板
 
-- [templates/web/](templates/web/) — `create` 复制的起始项目。在这里修改模板只影响以后创建的游戏。
+- [templates/web/](templates/web/) — 两种创建方式共用的玩法模板。[templates/standalone/](templates/standalone/README.md) 提供独立项目所需的 Vite、类型检查和验收配置。
 - `games/<id>/` — 自己的游戏。第一次创建时生成，包含独立的 `index.html`、`game.json`、玩法、画面和测试。新游戏源码可以提交到 Git。
 - [examples/](examples/) — 随仓库维护的完整示例和回归用例。每个示例自带页面、资源、入口及说明。详见 [跃龙门：跨端发布与回放调试](examples/dragon/README.md) 和 [潮汐信使：逻辑与画面分离](examples/tide/README.md)。
 
@@ -49,11 +59,21 @@ npm run game -- dev my-game
 2. `FixedStep` 默认按 60 Hz 推进逻辑。一帧画面可能对应零次或多次逻辑更新。简单游戏直接调用 `step`；有场景切换时可用 `Game` 管理 `World`，通过 `Scope` 统一释放资源。
 3. `scene.sync` 把最新状态映射到精灵，`renderer.present()` 绘制一次。回放和单元测试直接推进逻辑，不需要启动渲染器。
 
-只想使用框架核心？参见 [最小逻辑世界与 API 用法](src/README.md)。这个仓库是源码工作区，脚手架复用根目录依赖，不生成独立 npm 包，也不提供完整刚体引擎或平台 SDK。
+只想使用框架核心？参见 [最小逻辑世界与 API 用法](src/README.md)。本框架不提供完整刚体引擎或平台 SDK。
 
 ## 开发与发布
 
-以下命令均在根目录执行。开发和预览服务用 `Ctrl+C` 停止。
+### 独立项目
+
+`standalone <目标目录> [canvas|pixi|laya]` 只创建新项目，不搬移已有源码。父目录需已存在，目标必须位于框架仓库外，目录名遵循下方 ID 规则且不能与框架同名。默认 Canvas 版不安装 PixiJS；创建时指定 `pixi` 会声明所需依赖。已有独立项目可运行 `npm install pixi.js@8.23.0` 再切换。LayaAir 的脚本在首次使用时单独下载并校验。
+
+在**游戏目录**执行 `npm run build` 构建默认后端，或 `npm run build -- --mode laya` 临时切换。`dev` 和 `preview` 同样支持 `--mode`。部署时仅需 `dist/<后端>/`，不上传 `vendor/` 和开发工具。
+
+若已有其他工程，只想接入框架，在框架仓库执行 `npm run pack:framework`，将 `dist/packages/` 中的 `.tgz` 复制到目标工程，用 `npm install ./vendor/实际文件名.tgz` 安装。参考 [npm 包入口](scripts/package.md)。此命令仅生成本地安装包，不发布到注册表。
+
+### 仓库内项目
+
+以下命令均在框架根目录执行。开发和预览服务用 `Ctrl+C` 停止。
 
 ```sh
 npm run game -- list
@@ -70,7 +90,7 @@ npm run game -- preview my-game canvas
 
 ## 用 AI 协作开发
 
-新项目用 `game.spec.json` 描述目标、操作、玩法规则和固定输入用例，用 `acceptance.ts` 连接真实模型。修改前先读规格，修改后检查关键帧：
+新项目用 `game.spec.json` 描述目标、操作、玩法规则和固定输入用例，用 `acceptance.ts` 连接真实模型。独立项目直接执行 `npm run --silent brief` 和 `npm run --silent accept`。仓库内项目按 ID 调用：
 
 ```sh
 npm run --silent game -- brief my-game
@@ -83,5 +103,6 @@ npm run --silent game -- accept my-game
 
 - `npm run check` / `npm test`：类型检查和仓库测试。自建游戏单独运行 `npm run game -- check <id>`。
 - `npm run build`：生成 `dist/lib/`、`dist/web/`、`dist/mini/` 和类型声明。构建后可在本地通过 `game-framework-lite`、`game-framework-lite/web` 及 `game-framework-lite/mini/host` 等入口导入。
-- `npm run verify`：检查、测试、运行 `verify:examples` 玩法验收、构建库与内置示例，再运行原生小游戏模拟验证和临时脚手架验证。不会遍历或重建自建游戏，也不替代真机测试。
+- `npm run verify`：检查、测试、运行 `verify:examples` 玩法验收、构建库与内置示例，再运行原生小游戏模拟验证、仓库内脚手架验证和 `verify:package` 离线装包测试。不会遍历或重建自建游戏，也不替代真机测试。
+- `npm run verify:standalone`：在系统临时目录生成独立项目，安装依赖、移动后离线重装、检查开发服务与预览、构建三个后端，最后清理。首次获取工具和引擎依赖可能需要联网，故不并入常规验证。
 - `npm run size`：分别报告核心、适配器和完整示例的原始字节数与逐文件 gzip 之和。完整示例已含所用框架代码，无需重复相加。
