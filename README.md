@@ -21,6 +21,33 @@ npm run dev
 
 避开石头和两岸，越过七排岩石后从龙门正中跃过。失败可从最近检查点复活，或重玩、换水道、回放本局。回放默认只在内存里保留，开发调试台可导出。最高过关数和声音开关按水道配置保存在当前站点的 `localStorage`，存储不可用时仍能游玩。示范和回放不写成绩。
 
+## 创建自己的 Web 小游戏
+
+在仓库根目录执行，复用已有的 `src/`、`web/`、TypeScript 和 Vite，不需要在新目录里再安装依赖：
+
+```sh
+npm run game -- create star-boat
+npm run game -- dev star-boat
+```
+
+打开终端显示的地址即可玩《拾星小舟》。点按三条航道或用左右方向键移动，空格回中。接完 10 颗星后再次点按可重玩。按 `Ctrl+C` 结束开发服务。要改用其他渲染器，或检查、发布游戏：
+
+```sh
+npm run game -- list
+npm run game -- check star-boat
+npm run game -- dev star-boat pixi
+npm run game -- build star-boat all
+npm run game -- preview star-boat laya
+```
+
+- `create <id> [canvas|pixi|laya]` 从 `templates/web/` 创建 `games/<id>/`，同名目录不会覆盖。ID 用小写字母开头，限 1–48 个小写字母、数字和连字符，不可用 Windows 设备名或内置示例 ID。新游戏源码可单独提交到 Git。
+- `game.json` 只配置默认后端，例如 `{"renderer":"canvas"}`。`dev`、`build`、`preview` 末尾可指定单个后端，只对本次生效。`build` 还支持 `all`，每个目标独立输出到 `dist/games/<id>/<后端>/`。重新构建会清空对应产物目录，上线时只部署选中的整个目录。
+- `model.ts` 存放与渲染无关的规则，`model.test.ts` 可以直接用 Node 运行。`scene.ts` 定义精灵和画面同步，`main.ts` 连接时钟、输入和 `@renderer`，`index.html` 包含标题、布局和提示。可以修改所有文件，无需注册项目；保留 `main.ts` 作为入口，公共代码放在游戏目录之外。
+- `check <id>` 对该项目运行 TypeScript 检查及 `**/*.test.ts`。新项目的 `build` 在输出之前自动检查一次。仓库级 `npm run verify` 验证模板，不遍历你正在开发的游戏。
+- `dev`、`build` 和 `preview` 也支持 `dragon`、`tide`，沿用原有发布路径。例如 `npm run game -- dev dragon laya`。内置示例用 `npm run check` 和 `npm test` 检查。
+
+当前脚手架生成仓库内的 Web 项目，不生成独立 npm 工程或原生小游戏工程。下文微信、抖音构建命令仍针对《跃龙门》。
+
 ## 微信与抖音小游戏
 
 在仓库根目录执行 `npm run build:mini` 同时生成两份工程，不需要启动 Web 服务或安装 Cocos。只需要一个平台时：
@@ -123,7 +150,7 @@ npm run preview:all
 
 旧示例《潮汐信使》使用 `npm run dev:tide` 或 `npm run dev -- --mode tide-pixi`、`npm run dev -- --mode tide-laya`。`npm run build:tide` 生成 `dist/tide-demo/`、`dist/tide-pixi/`、`dist/tide-laya/`。用同一个预览服务访问对应子目录。点击航道换道，收集信件，避开暗礁，驶过 20 道航标即可抵港。
 
-`vite.config.mjs` 将 `@renderer` 静态解析到唯一实现，并在生产构建阶段校验模块图和 LayaAir 文件数量。`web/` 下的适配器可通过 `game-framework-lite/web/canvas-view`、`game-framework-lite/web/pixi`、`game-framework-lite/web/laya` 独立导入。需要其他 IDE 或原生工具链时，只需为它增加宿主工程，复用纯逻辑模块，不复制游戏。
+`vite.config.mjs` 和游戏命令共用 `scripts/projects.mjs`，将 `@renderer` 静态解析到唯一实现，并在生产构建阶段校验游戏入口、跨游戏依赖、渲染器和 LayaAir 文件数量。`web/` 下的适配器可通过 `game-framework-lite/web/canvas-view`、`game-framework-lite/web/pixi`、`game-framework-lite/web/laya` 独立导入。需要其他 IDE 或原生工具链时，只需为它增加宿主工程，复用纯逻辑模块，不复制游戏。
 
 ### LayaAir 首次构建和离线使用
 
@@ -142,7 +169,8 @@ npm run size
 ```
 
 - `headless`：无浏览器通关验证，参数为整数种子。默认 2026 经过 27 次跳跃、第 371 帧跃门，7 关、0 复活。`npm run headless:tide` 验证旧游戏，默认收集 20 封信，在第 1,360 帧抵港。
-- `verify`：严格类型检查、Node 测试、构建 ESM 库和六个独立网页，最后运行 `verify:mini`。原生游戏入口及依赖单独使用无 DOM、无 Node 类型的配置检查。
+- `verify`：严格类型检查、Node 测试、构建 ESM 库和两个内置示例的六个独立网页，随后运行 `verify:mini` 和 `verify:game`。原生游戏入口及依赖单独使用无 DOM、无 Node 类型的配置检查。
+- `verify:game`：创建临时项目，检查开发服务、渲染器覆盖、项目类型、玩法测试、三份独立构建和 HTTP 预览资源，然后关闭服务并清理临时项目与产物。此项不检查浏览器实际绘制效果。
 - `build`：生成 `dist/lib` 核心、`dist/web` 和 `dist/mini` 适配器及类型声明。构建后可通过本地包名 `game-framework-lite`、`game-framework-lite/web`、`game-framework-lite/mini/host` 和 `game-framework-lite/mini/services` 导入。
 - `build:demo`：构建 `dist/demo`，执行 `npm run preview` 通过 HTTP 预览；部署只需该目录。不要直接双击 HTML 加载 ES 模块。
 - `size`：Vite 内存生产构建，分别统计原始字节和逐文件 gzip 之和。每个示例都包含所用框架代码、HTML、CSS、所有 JS 分块及所需引擎文件。LayaAir 使用官方原始库，未二次压缩源码。不要把独立核心大小重复加到示例上；这不是平台首包或设备内存指标。
@@ -221,7 +249,7 @@ const sparks = splash.sample(5); // 距触发时刻 5 帧的局部坐标
 
 先看 `examples/tide/headless.ts` 的最小驱动，再对照 `pilot.ts` 如何处理航道指令。`paint.ts` 只在启动时用离屏 Canvas 生成独立插画，`scene.ts` 将当前模型同步到固定精灵槽位。Canvas 后端逐帧绘制；PixiJS 和 LayaAir 各自创建并复用原生精灵和纹理，不上传整帧截图。DOM 负责共享 HUD。
 
-扩展新的 Web 后端时，实现 `web/sprites.ts` 的 `Backend.mount`，提供 `resize`、`present`、`dispose`，在 Vite 的 `targets` 里登记入口，检查构建和基准结果。精灵中心为原点、位置为逻辑像素、旋转为顺时针弧度。创建后保持顺序、源图和目标尺寸不变，可更新位置、显隐、旋转、`opacity`（默认 1）和 `region`（默认整图）。复用图集中的区域对象，便于 PixiJS 和 LayaAir 按源图与区域缓存子纹理。LayaAir 上传画布时需声明 sRGB 和预乘透明度，避免半透明光晕过曝。
+扩展新的 Web 后端时，实现 `web/sprites.ts` 的 `Backend.mount`，提供 `resize`、`present`、`dispose`，在 `scripts/projects.mjs` 的 `adapters` 里登记入口，检查构建和基准结果。精灵中心为原点、位置为逻辑像素、旋转为顺时针弧度。创建后保持顺序、源图和目标尺寸不变，可更新位置、显隐、旋转、`opacity`（默认 1）和 `region`（默认整图）。复用图集中的区域对象，便于 PixiJS 和 LayaAir 按源图与区域缓存子纹理。LayaAir 上传画布时需声明 sRGB 和预乘透明度，避免半透明光晕过曝。
 
 原有 `attachCanvas` 仍可用于自行绘制；`attachSurface` 则统一管理指针、可见性和逐帧驱动。
 
