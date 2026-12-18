@@ -51,8 +51,9 @@
     "headless:tide": "node examples/tide/headless.ts",
     "build": "tsc && tsc -p tsconfig.web.json && tsc -p tsconfig.mini.json",
     "verify:game": "node scripts/verify-game.mjs",
+    "verify:examples": "node scripts/game.mjs accept dragon && node scripts/game.mjs accept tide",
     "verify:mini": "npm run build:mini && node examples/dragon/verify-mini.mjs",
-    "verify": "npm run check && npm test && npm run build && npm run build:all && npm run build:tide && npm run verify:mini && npm run verify:game"
+    "verify": "npm run check && npm test && npm run verify:examples && npm run build && npm run build:all && npm run build:tide && npm run verify:mini && npm run verify:game"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1",

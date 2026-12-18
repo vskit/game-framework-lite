@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "title": "跃龙门",
+  "goal": "越过默认水道的七排岩石，从龙门有效范围内跃过。",
+  "controls": "left 和 right 向对应方向跳跃，失败后可用 revive 复活。每一帧最多一条指令。",
+  "rules": [
+    "点按重置跳跃速度，飞行期间无输入仍推进物理。",
+    "碰撞圆完全越过一排石头才计入通过数；撞石后停止飞行。",
+    "复活从最近检查点重新等待起跳，不清空通过数。"
+  ],
+  "cases": [
+    {
+      "name": "第二排撞石并复活",
+      "tape": { "seed": 0, "ticks": 74, "commands": [
+        { "tick": 0, "input": "right" }, { "tick": 14, "input": "left" },
+        { "tick": 28, "input": "right" }, { "tick": 42, "input": "left" },
+        { "tick": 56, "input": "right" }, { "tick": 70, "input": "left" },
+        { "tick": 73, "input": "revive" }
+      ] },
+      "checkpoints": [
+        { "at": 0, "expect": { "phase": "ready", "passed": 0 } },
+        { "at": 72, "expect": { "phase": "flying", "passed": 1, "jumps": 6 } },
+        { "at": 73, "expect": { "phase": "lost", "reason": "stone", "revives": 0 } },
+        { "at": 74, "expect": { "phase": "ready", "reason": null, "passed": 1, "revives": 1 } }
+      ]
+    },
+    {
+      "name": "固定 27 跳越过七排岩石",
+      "tape": { "seed": 2026, "ticks": 371, "commands": [
+        { "tick": 0, "input": "right" }, { "tick": 14, "input": "right" },
+        { "tick": 28, "input": "left" }, { "tick": 42, "input": "left" },
+        { "tick": 56, "input": "left" }, { "tick": 70, "input": "right" },
+        { "tick": 84, "input": "left" }, { "tick": 98, "input": "right" },
+        { "tick": 112, "input": "right" }, { "tick": 126, "input": "left" },
+        { "tick": 140, "input": "left" }, { "tick": 154, "input": "right" },
+        { "tick": 168, "input": "left" }, { "tick": 182, "input": "right" },
+        { "tick": 196, "input": "left" }, { "tick": 210, "input": "right" },
+        { "tick": 224, "input": "left" }, { "tick": 238, "input": "right" },
+        { "tick": 252, "input": "left" }, { "tick": 266, "input": "right" },
+        { "tick": 280, "input": "left" }, { "tick": 294, "input": "right" },
+        { "tick": 308, "input": "left" }, { "tick": 322, "input": "right" },
+        { "tick": 336, "input": "left" }, { "tick": 350, "input": "right" },
+        { "tick": 364, "input": "left" }
+      ] },
+      "checkpoints": [
+        { "at": 370, "expect": { "phase": "flying", "passed": 7 } },
+        { "at": 371, "expect": { "phase": "won", "tick": 371, "passed": 7, "jumps": 27, "revives": 0 } }
+      ]
+    }
+  ]
+}
