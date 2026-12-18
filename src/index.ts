@@ -9,3 +9,5 @@ export { StateMachine, type Transitions } from "./fsm.ts";
 export { tween, type Tween } from "./tween.ts";
 export { AssetManager } from "./assets.ts";
 export { Panels, type Panel } from "./panels.ts";
+export { Entities, type Entity } from "./entities.ts";
+export { Camera2D } from "./camera.ts";
