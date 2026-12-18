@@ -13,3 +13,5 @@ export { Entities, type Entity } from "./entities.ts";
 export { Camera2D } from "./camera.ts";
 export { saveSlot, type StoragePort, type AudioPort } from "./platform.ts";
 export { parseReplay, replayCursor, type ReplayWorld } from "./debug.ts";
+export { defineAtlas, frameClip, type Region } from "./animation.ts";
+export { particleTrack, type Particle, type ParticleSpec } from "./particles.ts";
