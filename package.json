@@ -36,6 +36,9 @@
     "build:canvas": "vite build --mode canvas",
     "build:pixi": "vite build --mode pixi",
     "build:laya": "vite build --mode laya",
+    "build:wechat": "node scripts/mini.mjs wechat",
+    "build:douyin": "node scripts/mini.mjs douyin",
+    "build:mini": "node scripts/mini.mjs",
     "build:all": "npm run build:canvas && npm run build:pixi && npm run build:laya",
     "preview": "vite preview",
     "preview:all": "vite preview --outDir dist --host 127.0.0.1 --port 4180",
@@ -49,6 +52,7 @@
     "verify": "npm run check && npm test && npm run build && npm run build:all && npm run build:tide"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "@types/node": "^24.0.0",
     "pixi.js": "8.23.0",
     "typescript": "~5.9.3",

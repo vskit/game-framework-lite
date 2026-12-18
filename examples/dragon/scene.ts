@@ -13,16 +13,17 @@ export function createScene<T extends { width: number; height: number }>(art: Ar
     sprites.push(node);
     return node;
   }
-  add(art.river);
-  const water = [add(art.cascade), add(art.cascade)];
-  const banks = [add(art.cliffs), add(art.cliffs)];
+  // Background textures can be baked at lower resolution on mobile.
+  add(art.river, WIDTH, HEIGHT);
+  const water = [add(art.cascade, WIDTH, HEIGHT), add(art.cascade, WIDTH, HEIGHT)];
+  const banks = [add(art.cliffs, WIDTH, HEIGHT), add(art.cliffs, WIDTH, HEIGHT)];
   const petals = Array.from({ length: 12 }, () => add(art.petal));
   const light = add(art.mist, 760, 760);
   const gate = add(art.gate);
   const rows = Array.from({ length: capacity * STONES }, (_, i) => ({
     spray: add(art.ripple), rock: add(i % 2 ? art.rock : art.stone, 40, 36),
   }));
-  const halo = add(art.mist);
+  const halo = add(art.mist, 240, 240);
   const bubbles = Array.from({ length: 24 }, (_, i) => {
     const d = 5 + i % 11;
     return add(art.bubble, d, d);
