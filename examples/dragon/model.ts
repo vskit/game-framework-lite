@@ -1,0 +1,126 @@
+import { Camera2D, Entities, Game, intersects, seededRandom, type Module, type Vector2 } from "../../src/index.ts";
+
+// World coordinates match the original 800 × 1600 Cocos design, positive Y up.
+export const WIDTH = 800, HEIGHT = 1600, HZ = 60;
+export const ROWS = 7, GAP = 600, FIRST = 100, BIRTH = FIRST - GAP / 2;
+export const GATE = FIRST + (ROWS - 1) * GAP + 500;
+export const STONES = 3, RADIUS = 10;
+export type Jump = "left" | "right";
+export type Command = Jump | "revive";
+export type Failure = "stone" | "bank" | "fall" | "miss";
+export interface Fish extends Vector2 { vx: number; vy: number }
+export interface Stone extends Vector2 { row: number; index: number }
+export interface Climb {
+  fish: Fish;
+  camera: Camera2D;
+  stones: Entities<Stone>;
+  tick: number;
+  phase: "ready" | "flying" | "lost" | "won";
+  reason?: Failure;
+  passed: number;
+  jumps: number;
+  revives: number;
+}
+
+function populate(stones: Entities<Stone>, seed: number) {
+  const random = seededRandom(seed);
+  let shift = 0;
+  for (let row = 0; row < ROWS; row++) {
+    // Three separated rocks per row; leave space at both banks.
+    if (row) shift += (shift > 0 ? -1 : 1) * (100 + Math.floor(random() * 91));
+    for (let i = 0; i < STONES; i++) {
+      const x = (i - 1) * 216 + Math.round(shift * 0.48 + random() * 90 - 45);
+      stones.spawn({ x, y: FIRST + row * GAP, row, index: row * STONES + i });
+    }
+  }
+}
+
+// The original body sleeps before each impulse. A tap replaces, not adds, velocity.
+export function move(fish: Fish, jump?: Jump) {
+  if (jump) {
+    fish.vx = jump === "left" ? -312 : 312;
+    fish.vy = 936;
+  }
+  const damping = 1 / (1 + 0.3 / HZ);
+  fish.vx *= damping;
+  fish.vy = Math.max(-1200, (fish.vy - 5 * 9.8 * 32 / HZ) * damping);
+  fish.x += fish.vx / HZ;
+  fish.y += fish.vy / HZ;
+}
+
+export function hazard(fish: Fish, stones: Entities<Stone>, cameraY: number): Failure | undefined {
+  if (Math.abs(fish.x) >= WIDTH / 2 - RADIUS) return "bank";
+  if (fish.y <= cameraY - HEIGHT / 2 + RADIUS) return "fall";
+  if (fish.y >= GATE && Math.abs(fish.x) > 210) return "miss";
+  let hit = false;
+  stones.forEach(({ data }) => {
+    if (Math.abs(data.y - fish.y) > 18 + RADIUS) return;
+    hit ||= intersects(
+      { x: fish.x, y: fish.y, radius: RADIUS },
+      { x: data.x - 20, y: data.y - 18, width: 40, height: 36 },
+    );
+  });
+  if (hit) return "stone";
+}
+
+function revive(state: Climb) {
+  const y = BIRTH + state.passed * GAP;
+  Object.assign(state.fish, { x: 0, y, vx: 0, vy: 0 });
+  state.camera.follow({ x: 0, y: y - BIRTH });
+  state.phase = "ready";
+  state.reason = undefined;
+  state.revives++;
+}
+
+export async function createClimb(seed: number) {
+  const game = new Game({});
+  let state!: Climb;
+  let command: Command | undefined;
+  const level: Module<{}> = ({ scope }) => {
+    const stones = new Entities<Stone>(scope);
+    populate(stones, seed);
+    state = {
+      stones, camera: new Camera2D(WIDTH, HEIGHT, "up"),
+      fish: { x: 0, y: BIRTH, vx: 0, vy: 0 },
+      phase: "ready", tick: 0, passed: 0, jumps: 0, revives: 0,
+    };
+    return [() => () => {
+      state.tick++;
+      if (command === "revive") return revive(state);
+      if (command) {
+        state.phase = "flying";
+        state.jumps++;
+      }
+      const { camera, fish } = state;
+      move(fish, command);
+      const target = Math.min(GATE - 160, fish.y);
+      if (target > camera.center.y) camera.follow({ x: 0, y: target }, 0.1);
+      const reason = hazard(fish, stones, camera.center.y);
+      if (reason) {
+        state.phase = "lost";
+        state.reason = reason;
+        return;
+      }
+      // Award only after the collision circle has cleared the entire row.
+      if (state.passed < ROWS && fish.y > FIRST + state.passed * GAP + 18 + RADIUS) state.passed++;
+      if (fish.y >= GATE && state.passed === ROWS) state.phase = "won";
+    }];
+  };
+  await game.replace({ modules: [level] });
+  return {
+    state,
+    step(input?: Command): boolean {
+      if (state.phase === "won" || (input === "revive") !== (state.phase === "lost")) return false;
+      if (state.phase === "ready" && !input) return false;
+      command = input;
+      game.step(1 / HZ);
+      return true;
+    },
+    dispose: () => game.dispose(),
+  };
+}
+
+export function summary(state: Climb) {
+  const { phase, passed, tick, jumps, revives, fish, camera } = state;
+  return { phase, passed, tick, jumps, revives, x: fish.x, y: fish.y, cameraY: camera.center.y };
+}
