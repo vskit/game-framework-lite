@@ -6,3 +6,4 @@ export { FixedStep, InputTape, playback, seededRandom, type Replay } from "./sim
 export { clamp, lerp, distanceSquared, intersects, type Vector2, type Rect, type Circle } from "./math.ts";
 export { Pool, type PoolOptions } from "./pool.ts";
 export { StateMachine, type Transitions } from "./fsm.ts";
+export { tween, type Tween } from "./tween.ts";
