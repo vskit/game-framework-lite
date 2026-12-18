@@ -35,8 +35,7 @@ export async function renderConfig(key, preview, entry) {
       name: "check-renderer-isolation",
       moduleParsed({ id }) {
         const file = id.replaceAll("\\", "/").split("?")[0];
-        if (/\/(acceptance\.ts|game\.spec\.json|[^/]+\.test\.ts)$/.test(file) ||
-            file.endsWith("/game-framework-lite/scripts/acceptance.js")) {
+        if (/\/(acceptance\.[jt]s|game\.spec\.json|[^/]+\.test\.[jt]s)$/.test(file)) {
           this.error(`验收或测试文件不可进入发布包：${file}`);
         }
       },

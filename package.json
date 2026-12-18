@@ -8,22 +8,21 @@
     "node": ">=24"
   },
   "exports": {
-    ".": {
-      "types": "./dist/lib/index.d.ts",
-      "import": "./dist/lib/index.js"
-    },
-    "./web": {
-      "types": "./dist/web/canvas.d.ts",
-      "import": "./dist/web/canvas.js"
-    },
-    "./web/*": {
-      "types": "./dist/web/*.d.ts",
-      "import": "./dist/web/*.js"
-    },
-    "./mini/*": {
-      "types": "./dist/mini/*.d.ts",
-      "import": "./dist/mini/*.js"
-    }
+    ".": { "types": "./dist/src/index.d.ts", "import": "./dist/src/index.js" },
+    "./web": { "types": "./dist/web/canvas.d.ts", "import": "./dist/web/canvas.js" },
+    "./web/canvas": { "types": "./dist/web/canvas.d.ts", "import": "./dist/web/canvas.js" },
+    "./web/canvas-view": { "types": "./dist/web/canvas-view.d.ts", "import": "./dist/web/canvas-view.js" },
+    "./web/controls": { "types": "./dist/web/controls.d.ts", "import": "./dist/web/controls.js" },
+    "./web/laya": { "types": "./dist/web/laya.d.ts", "import": "./dist/web/laya.js" },
+    "./web/pixi": { "types": "./dist/web/pixi.d.ts", "import": "./dist/web/pixi.js" },
+    "./web/platform": { "types": "./dist/web/platform.d.ts", "import": "./dist/web/platform.js" },
+    "./web/regions": { "types": "./dist/web/regions.d.ts", "import": "./dist/web/regions.js" },
+    "./web/sprites": { "types": "./dist/web/sprites.d.ts", "import": "./dist/web/sprites.js" },
+    "./mini/api": { "types": "./dist/mini/api.d.ts", "import": "./dist/mini/api.js" },
+    "./mini/host": { "types": "./dist/mini/host.d.ts", "import": "./dist/mini/host.js" },
+    "./mini/services": { "types": "./dist/mini/services.d.ts", "import": "./dist/mini/services.js" },
+    "./acceptance": { "types": "./dist/scripts/acceptance.d.ts", "import": "./dist/scripts/acceptance.js" },
+    "./vite": { "types": "./scripts/render.d.mts", "import": "./scripts/render.mjs" }
   },
   "scripts": {
     "game": "node scripts/game.mjs",
@@ -52,7 +51,7 @@
     "headless": "node examples/dragon/headless.ts",
     "lab": "node examples/dragon/lab.ts",
     "headless:tide": "node examples/tide/headless.ts",
-    "build": "tsc && tsc -p tsconfig.web.json && tsc -p tsconfig.mini.json",
+    "build": "tsc -p scripts/tsconfig.package.json --outDir dist",
     "verify:game": "node scripts/verify-game.mjs",
     "verify:examples": "node scripts/game.mjs accept dragon && node scripts/game.mjs accept tide",
     "verify:mini": "npm run build:mini && node examples/dragon/verify-mini.mjs",

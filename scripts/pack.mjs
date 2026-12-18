@@ -6,24 +6,16 @@ import { directory, workspace } from "./projects.mjs";
 
 export const manifest = JSON.parse(await readFile(join(workspace, "package.json"), "utf8"));
 
-function entry(path) {
-  return { types: `./${path}.d.ts`, import: `./${path}.js` };
-}
-
 // 安装包只提供编译过的模块，不携带仓库开发命令、游戏素材或第三方引擎。
 function packageManifest() {
   const { name, version, type, sideEffects, engines } = manifest;
+  // 同一份入口清单：仓库从 dist/ 加载，压缩包直接以编译目录为根。
+  const relative = path => path.replace(/^\.\/dist\//, "./");
+  const exports = Object.fromEntries(Object.entries(manifest.exports).map(([key, entry]) =>
+    [key, { types: relative(entry.types), import: relative(entry.import) }]));
   return {
     name, version, type, sideEffects, engines, private: true,
-    types: "./src/index.d.ts",
-    exports: {
-      ".": entry("src/index"),
-      "./web": entry("web/canvas"),
-      "./web/*": entry("web/*"),
-      "./mini/*": entry("mini/*"),
-      "./acceptance": entry("scripts/acceptance"),
-      "./vite": "./scripts/render.mjs",
-    },
+    types: exports["."].types, exports,
     peerDependencies: { "pixi.js": "^8.23.0" },
     peerDependenciesMeta: { "pixi.js": { optional: true } },
   };
@@ -42,7 +34,7 @@ export async function packFramework() {
     ], { cwd: workspace, stdio: "inherit" });
     await writeFile(join(stage, "package.json"), JSON.stringify(packageManifest(), null, 2) + "\n");
     await copyFile(join(workspace, "scripts/package.md"), join(stage, "README.md"));
-    for (const file of ["render.mjs", "laya.mjs"]) {
+    for (const file of ["render.mjs", "render.d.mts", "laya.mjs"]) {
       await copyFile(join(workspace, "scripts", file), join(stage, "scripts", file));
     }
     const result = execFileSync(process.execPath, [npm, "pack", "--ignore-scripts", "--json"], {

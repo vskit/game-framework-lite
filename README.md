@@ -51,7 +51,7 @@ npm run game -- dev my-game
 - `dist/` — 自动生成的库、类型声明及各平台发布包。重建会更新对应目录，不在这里修改源码。
 - `node_modules/` 是 npm 安装的依赖；`.tools/` 存放本地工具、引擎缓存和离线验证截图；`coverage/` 是可选覆盖率报告。这些目录不入库。
 
-根目录只放仓库级文件：[package.json](package.json) 定义命令与包导出，`package-lock.json` 锁定依赖，[vite.config.mjs](vite.config.mjs) 保留示例启动方式。`tsconfig.json` 是核心编译配置，`tsconfig.web.json` 和 `tsconfig.mini.json` 分别构建两个适配层，`tsconfig.app.json` 用于应用与测试的类型检查。
+根目录只放仓库级文件：[package.json](package.json) 定义命令与公开入口，`package-lock.json` 锁定依赖，[vite.config.mjs](vite.config.mjs) 保留示例启动方式。`tsconfig.json`、`tsconfig.web.json`、`tsconfig.mini.json` 分别用于独立编译核心和两个适配层，`tsconfig.app.json` 检查应用与测试。完整库与安装包共用[打包编译配置](scripts/tsconfig.package.json)。
 
 ## 一帧如何运行
 
@@ -102,7 +102,8 @@ npm run --silent game -- accept my-game
 ## 维护框架
 
 - `npm run check` / `npm test`：类型检查和仓库测试。自建游戏单独运行 `npm run game -- check <id>`。
-- `npm run build`：生成 `dist/lib/`、`dist/web/`、`dist/mini/` 和类型声明。构建后可在本地通过 `game-framework-lite`、`game-framework-lite/web` 及 `game-framework-lite/mini/host` 等入口导入。
+- `npm run build`：生成 `dist/src/`、`dist/web/`、`dist/mini/`、`dist/scripts/` 和类型声明。本地和安装包使用同一份[公开入口清单](package.json)。从 0.9 升级时，若曾直接引用 `dist/lib/`，请改为从 `game-framework-lite` 导入；旧构建目录不会自动更新。
+- `npm run verify:package`：在仓库外仅安装框架，检查运行时导出和类型声明。核心、原生宿主及验收器只用 ES2022 类型；浏览器端另加 DOM 类型，不靠已安装的引擎或 Vite 补全声明。
 - `npm run verify`：检查、测试、运行 `verify:examples` 玩法验收、构建库与内置示例，再运行原生小游戏模拟验证、仓库内脚手架验证和 `verify:package` 离线装包测试。不会遍历或重建自建游戏，也不替代真机测试。
 - `npm run verify:standalone`：在系统临时目录生成独立项目，安装依赖、移动后离线重装、检查开发服务与预览、构建三个后端，最后清理。首次获取工具和引擎依赖可能需要联网，故不并入常规验证。
 - `npm run size`：分别报告核心、适配器和完整示例的原始字节数与逐文件 gzip 之和。完整示例已含所用框架代码，无需重复相加。
