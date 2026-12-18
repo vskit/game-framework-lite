@@ -62,3 +62,12 @@ npm run --silent game -- accept my-game
 **接入旧项目**：参考模板，在游戏目录新增 `game.spec.json` 和 `acceptance.ts`，按自己游戏实现驱动。先运行 `brief` 和 `accept`，再在 `game.json` 增加 `"acceptance": true`。未设置该开关的旧项目仍使用原有检查。开关启用后，删除规格或驱动会阻止构建。
 
 **内置示例**：可直接执行 `npm run verify:examples` 或单独运行 `npm run --silent game -- accept dragon`、`npm run --silent game -- accept tide`。示例使用独立的仓库验证流程，`npm run verify` 会运行这些用例；不会扫描自建游戏目录。
+
+## 框架稳定性回归
+
+`npm run verify:stability` 可单独运行，无需下载引擎脚本。更改核心或宿主后先检查以下两项：
+
+- [压力检查](stress.mjs)：`npm run stress` 预热 50 局后，用同一个 `Game` 连续进入 1,000 局，每局 120 帧。检查提前卸载、计时和事件次数、32,000 个实体与 2,000 份资源的释放、粒子数组及对象复用。耗时包含断言，不代表渲染帧率。强制 GC 后的堆差值受 JIT 和运行环境影响，只观察趋势，不作为内存泄漏结论。
+- [包体检查](size.mjs)：`npm run size -- --check` 保留各入口全部导出，按构建后每个文件的 gzip 字节数求和。1.0 基线及上限分别为：核心 4,182 / 5,120，Web 时钟与输入 705 / 1,024，Canvas 精灵适配 404 / 640，原生宿主 1,253 / 2,048。超出上限会失败；先排查意外导入和重复代码，再决定是否调整预算。
+
+基线使用 Node.js 24 和仓库锁文件。`npm run size` 还会构建三个完整示例产物，包含素材和选用的第三方引擎，因此只报告大小，不套用框架预算。对比时应使用相同的游戏和构建环境。
