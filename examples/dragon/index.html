@@ -13,14 +13,14 @@
         <div class="emblem"><img src="./assets/dragon.webp" alt=""></div>
         <h1>跃龙门</h1>
         <div class="rule">锦 鲤 逆 流 记</div>
-        <p>逆流而上，避开七道乱石。<br>从龙门正中跃过，化身神龙。</p>
+        <p>逆流而上，避开<span id="rows"></span>道乱石。<br>从龙门正中跃过，化身神龙。</p>
         <p class="keys"><kbd>←</kbd> <kbd>→</kbd> 连跳　<kbd>空格</kbd> 暂停</p>
         <small id="engine"></small>
       </header>
       <section class="board" aria-label="跃龙门游戏">
         <div id="surface" role="img" aria-label="点按画面左右两侧，向左或向右跳跃"></div>
         <div class="hud">
-          <div><b id="score">0 / 7</b><span id="best">最佳 0</span></div>
+          <div><b id="score"></b><span id="best">最佳 0</span></div>
           <nav id="tools" aria-label="游戏控制"></nav>
         </div>
         <div id="intro" hidden>

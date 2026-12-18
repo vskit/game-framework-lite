@@ -1,9 +1,10 @@
 import { InputTape, playback, type Replay } from "../../src/index.ts";
 import { createClimb, type Command } from "./model.ts";
+import { defaultLevel } from "./level.ts";
 
 /** UI time (including every pause and wait for a tap) is absent from the tape. */
-export async function session(seed: number, replay?: Replay<Command>) {
-  const game = await createClimb(replay?.seed ?? seed);
+export async function session(seed: number, replay?: Replay<Command>, level = defaultLevel) {
+  const game = await createClimb(replay?.seed ?? seed, level);
   const recording = new InputTape<Command>(seed);
   const reader = replay && playback(replay);
   const { state } = game;

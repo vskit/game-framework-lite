@@ -1,16 +1,16 @@
 import { Camera2D, Entities, Game, intersects, seededRandom, type Module, type Vector2 } from "../../src/index.ts";
+import { birthY, defaultLevel, FIRST, gateY, STONES, type Level } from "./level.ts";
 
 // World coordinates match the original 800 × 1600 Cocos design, positive Y up.
 export const WIDTH = 800, HEIGHT = 1600, HZ = 60;
-export const ROWS = 7, GAP = 600, FIRST = 100, BIRTH = FIRST - GAP / 2;
-export const GATE = FIRST + (ROWS - 1) * GAP + 500;
-export const STONES = 3, RADIUS = 10;
+export const ROWS = defaultLevel.rows.length, RADIUS = 10;
 export type Jump = "left" | "right";
 export type Command = Jump | "revive";
 export type Failure = "stone" | "bank" | "fall" | "miss";
 export interface Fish extends Vector2 { vx: number; vy: number }
 export interface Stone extends Vector2 { row: number; index: number }
 export interface Climb {
+  readonly level: Level;
   fish: Fish;
   camera: Camera2D;
   stones: Entities<Stone>;
@@ -22,15 +22,15 @@ export interface Climb {
   revives: number;
 }
 
-function populate(stones: Entities<Stone>, seed: number) {
+function populate(stones: Entities<Stone>, seed: number, level: Level) {
   const random = seededRandom(seed);
   let shift = 0;
-  for (let row = 0; row < ROWS; row++) {
+  for (const [row, fixed] of level.rows.entries()) {
     // Three separated rocks per row; leave space at both banks.
     if (row) shift += (shift > 0 ? -1 : 1) * (100 + Math.floor(random() * 91));
     for (let i = 0; i < STONES; i++) {
       const x = (i - 1) * 216 + Math.round(shift * 0.48 + random() * 90 - 45);
-      stones.spawn({ x, y: FIRST + row * GAP, row, index: row * STONES + i });
+      stones.spawn({ x: fixed?.[i] ?? x, y: FIRST + row * level.gap, row, index: row * STONES + i });
     }
   }
 }
@@ -48,10 +48,10 @@ export function move(fish: Fish, jump?: Jump) {
   fish.y += fish.vy / HZ;
 }
 
-export function hazard(fish: Fish, stones: Entities<Stone>, cameraY: number): Failure | undefined {
+export function hazard(fish: Fish, stones: Entities<Stone>, cameraY: number, level: Level): Failure | undefined {
   if (Math.abs(fish.x) >= WIDTH / 2 - RADIUS) return "bank";
   if (fish.y <= cameraY - HEIGHT / 2 + RADIUS) return "fall";
-  if (fish.y >= GATE && Math.abs(fish.x) > 210) return "miss";
+  if (fish.y >= gateY(level) && Math.abs(fish.x) > 210) return "miss";
   let hit = false;
   stones.forEach(({ data }) => {
     if (Math.abs(data.y - fish.y) > 18 + RADIUS) return;
@@ -64,24 +64,26 @@ export function hazard(fish: Fish, stones: Entities<Stone>, cameraY: number): Fa
 }
 
 function revive(state: Climb) {
-  const y = BIRTH + state.passed * GAP;
+  const offset = state.passed * state.level.gap;
+  const y = birthY(state.level) + offset;
   Object.assign(state.fish, { x: 0, y, vx: 0, vy: 0 });
-  state.camera.follow({ x: 0, y: y - BIRTH });
+  state.camera.follow({ x: 0, y: offset });
   state.phase = "ready";
   state.reason = undefined;
   state.revives++;
 }
 
-export async function createClimb(seed: number) {
+export async function createClimb(seed: number, level: Level = defaultLevel) {
   const game = new Game({});
+  const gate = gateY(level);
   let state!: Climb;
   let command: Command | undefined;
-  const level: Module<{}> = ({ scope }) => {
+  const world: Module<{}> = ({ scope }) => {
     const stones = new Entities<Stone>(scope);
-    populate(stones, seed);
+    populate(stones, seed, level);
     state = {
-      stones, camera: new Camera2D(WIDTH, HEIGHT, "up"),
-      fish: { x: 0, y: BIRTH, vx: 0, vy: 0 },
+      level, stones, camera: new Camera2D(WIDTH, HEIGHT, "up"),
+      fish: { x: 0, y: birthY(level), vx: 0, vy: 0 },
       phase: "ready", tick: 0, passed: 0, jumps: 0, revives: 0,
     };
     return [() => () => {
@@ -93,20 +95,20 @@ export async function createClimb(seed: number) {
       }
       const { camera, fish } = state;
       move(fish, command);
-      const target = Math.min(GATE - 160, fish.y);
+      const target = Math.min(gate - 160, fish.y);
       if (target > camera.center.y) camera.follow({ x: 0, y: target }, 0.1);
-      const reason = hazard(fish, stones, camera.center.y);
+      const reason = hazard(fish, stones, camera.center.y, level);
       if (reason) {
         state.phase = "lost";
         state.reason = reason;
         return;
       }
       // Award only after the collision circle has cleared the entire row.
-      if (state.passed < ROWS && fish.y > FIRST + state.passed * GAP + 18 + RADIUS) state.passed++;
-      if (fish.y >= GATE && state.passed === ROWS) state.phase = "won";
+      if (state.passed < level.rows.length && fish.y > FIRST + state.passed * level.gap + 18 + RADIUS) state.passed++;
+      if (fish.y >= gate && state.passed === level.rows.length) state.phase = "won";
     }];
   };
-  await game.replace({ modules: [level] });
+  await game.replace({ modules: [world] });
   return {
     state,
     step(input?: Command): boolean {

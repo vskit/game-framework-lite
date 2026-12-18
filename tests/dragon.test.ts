@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { playback } from "../src/index.ts";
-import { BIRTH, createClimb, GAP, GATE, hazard, ROWS, STONES, summary } from "../examples/dragon/model.ts";
+import { createClimb, hazard, summary } from "../examples/dragon/model.ts";
+import { birthY, gateY, STONES } from "../examples/dragon/level.ts";
 import { demonstration } from "../examples/dragon/replay.ts";
+import { classic } from "./classic.ts";
+
+const BIRTH = birthY(classic), GAP = classic.gap, GATE = gateY(classic), ROWS = classic.rows.length;
 
 test("dragon: no drift before input, impulses reset, falling ends a run", async () => {
-  const game = await createClimb(1);
+  const game = await createClimb(1, classic);
   const { state } = game;
   assert.equal(state.stones.size, ROWS * STONES);
   assert.equal(game.step(), false);
@@ -29,14 +33,14 @@ test("dragon: no drift before input, impulses reset, falling ends a run", async 
 });
 
 test("dragon: rock, bank, gate and checkpoint collisions", async () => {
-  const game = await createClimb(4);
+  const game = await createClimb(4, classic);
   const { state } = game;
   const stone = state.stones.get(1)!.data;
-  const hit = (x: number, y: number) => hazard({ x, y, vx: 0, vy: 0 }, state.stones, 0);
+  const hit = (x: number, y: number) => hazard({ x, y, vx: 0, vy: 0 }, state.stones, 0, classic);
   assert.equal(hit(stone.x + 30, stone.y), "stone");
   assert.equal(hit(390, 0), "bank");
   assert.equal(hit(-260, GATE), "miss");
-  for (const [tap] of playback(await demonstration(4))) {
+  for (const [tap] of playback(await demonstration(4, classic))) {
     game.step(tap);
     if (state.passed) break;
   }
@@ -51,9 +55,9 @@ test("dragon: rock, bank, gate and checkpoint collisions", async () => {
 
 test("dragon: 100 seeded courses are beatable with real inputs and reproduce exactly", async () => {
   for (let seed = 0; seed < 100; seed++) {
-    const tape = await demonstration(seed);
-    const game = await createClimb(seed);
-    const copy = await createClimb(seed);
+    const tape = await demonstration(seed, classic);
+    const game = await createClimb(seed, classic);
+    const copy = await createClimb(seed, classic);
     for (const [tap] of playback(tape)) {
       const cameraY = game.state.camera.center.y;
       assert.ok(game.step(tap));

@@ -9,13 +9,16 @@ import { HEIGHT, HZ, ROWS, WIDTH, summary, type Command, type Jump } from "./mod
 import { demonstration } from "./replay.ts";
 import { createScene } from "./scene.ts";
 import { session } from "./session.ts";
+import { defaultLevel } from "./level.ts";
 
 const ui = (id: string) => document.getElementById(id)!;
 const surface = ui("surface");
 const scope = new Scope();
 const bench = new URLSearchParams(location.search).has("bench");
 const reasons = { bank: "撞上岸壁", fall: "跌入深潭", stone: "撞上岩石", miss: "错过龙门正中" };
-const slot = saveSlot(browserStorage, "dragon:v1", raw => {
+const classic = defaultLevel.gap === 600 && defaultLevel.gateOffset === 500 &&
+  ROWS === 7 && defaultLevel.rows.every(row => row === null);
+const slot = saveSlot(browserStorage, classic ? "dragon:v1" : `dragon:v1:${JSON.stringify(defaultLevel)}`, raw => {
   if (!raw || typeof raw !== "object" || !("best" in raw) || !("sound" in raw)) return;
   const { best, sound } = raw;
   if (typeof best === "number" && Number.isInteger(best) && best >= 0 && best <= ROWS &&
@@ -28,6 +31,7 @@ const audio: AudioPort<"jump" | "pass" | "won" | "lost"> = chimes({
 scope.defer(audio.dispose);
 
 async function start() {
+  ui("rows").textContent = String(ROWS);
   const scene = createScene(await artwork());
   const renderer = await backend.mount(surface, scene.stage);
   scope.defer(renderer.dispose);

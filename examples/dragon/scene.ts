@@ -1,9 +1,10 @@
 import type { Sprite2D, Stage2D } from "../../web/sprites.ts";
 import type { artwork } from "./art.ts";
-import { GATE, HEIGHT, ROWS, STONES, WIDTH, type Climb } from "./model.ts";
+import { HEIGHT, WIDTH, type Climb } from "./model.ts";
+import { defaultLevel, gateY, STONES } from "./level.ts";
 
 /** All three engines retain these textures and draw slots across restarts. */
-export function createScene(art: Awaited<ReturnType<typeof artwork>>) {
+export function createScene(art: Awaited<ReturnType<typeof artwork>>, level = defaultLevel) {
   const sprites: Sprite2D[] = [];
   function add(image: HTMLCanvasElement, width = image.width, height = image.height) {
     const node = { image, width, height, x: WIDTH / 2, y: HEIGHT / 2, rotation: 0, visible: true };
@@ -16,7 +17,7 @@ export function createScene(art: Awaited<ReturnType<typeof artwork>>) {
   const petals = Array.from({ length: 12 }, () => add(art.petal));
   const light = add(art.mist, 760, 760);
   const gate = add(art.gate);
-  const rows = Array.from({ length: ROWS * STONES }, (_, i) => ({
+  const rows = Array.from({ length: level.rows.length * STONES }, (_, i) => ({
     spray: add(art.ripple), rock: add(i % 2 ? art.rock : art.stone, 40, 36),
   }));
   const halo = add(art.mist);
@@ -40,7 +41,7 @@ export function createScene(art: Awaited<ReturnType<typeof artwork>>) {
       p.x = 44 + (i * 317) % 716 + 32 * Math.sin(time + i);
       p.rotation = i + time * 1.4;
     });
-    gate.y = light.y = HEIGHT / 2 + scroll - GATE;
+    gate.y = light.y = HEIGHT / 2 + scroll - gateY(state.level);
     gate.visible = light.visible = gate.y > -380;
     state.stones.forEach(({ data }) => {
       const { rock, spray } = rows[data.index]!;

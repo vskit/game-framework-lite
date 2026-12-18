@@ -4,9 +4,10 @@ import { FixedStep } from "../src/index.ts";
 import { summary } from "../examples/dragon/model.ts";
 import { demonstration } from "../examples/dragon/replay.ts";
 import { session } from "../examples/dragon/session.ts";
+import { classic } from "./classic.ts";
 
 test("replay includes revival but excludes waiting, pauses and stray live taps", async () => {
-  const live = await session(2026);
+  const live = await session(2026, undefined, classic);
   live.input("right");
   live.step();
   live.pause(true);
@@ -24,7 +25,7 @@ test("replay includes revival but excludes waiting, pauses and stray live taps",
   for (let i = 0; i < 120; i++) live.step();
   const tape = live.tape();
   assert.deepEqual(tape.commands.map(c => c.input), ["right", "revive", "left"]);
-  const copy = await session(1, tape);
+  const copy = await session(1, tape, classic);
   for (let i = 0; i < tape.ticks; i++) {
     copy.input("right");
     copy.step();
@@ -35,9 +36,9 @@ test("replay includes revival but excludes waiting, pauses and stray live taps",
   copy.dispose();
 });
 
-test("default demonstration reaches the gate in 371 ticks with 27 jumps", async () => {
-  const tape = await demonstration(2026);
-  const run = await session(2026, tape);
+test("classic demonstration reaches the gate in 371 ticks with 27 jumps", async () => {
+  const tape = await demonstration(2026, classic);
+  const run = await session(2026, tape, classic);
   for (let i = 0; i < 400; i++) run.step();
   assert.equal(run.state.tick, 371);
   assert.equal(run.state.jumps, 27);
@@ -56,7 +57,7 @@ test("dragon: 30, 60 and 144 Hz hosts and four-tick benchmark agree at the gate"
   for (const rate of [30, 60, 144]) {
     const run = await session(2026, tape);
     const clock = new FixedStep();
-    for (let frame = 0; frame < 8 * rate; frame++) clock.advance(1 / rate, run.step);
+    for (let frame = 0; frame < (tape.ticks / 60 + 1) * rate; frame++) clock.advance(1 / rate, run.step);
     assert.deepEqual(summary(run.state), expected);
     run.dispose();
   }
