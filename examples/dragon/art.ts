@@ -1,5 +1,6 @@
-import { seededRandom } from "../../src/index.ts";
+import { AssetManager, seededRandom, type Scope } from "../../src/index.ts";
 import { HEIGHT, WIDTH } from "./model.ts";
+import { frames, poses, sheet } from "./sheet.ts";
 
 type Ink = CanvasRenderingContext2D;
 
@@ -110,24 +111,33 @@ function ripple(ctx: Ink) {
   }
 }
 
-export async function artwork() {
-  const [fish, gate, dragon, stone, rock] = await Promise.all([
-    load(new URL("./assets/koifish.webp", import.meta.url)),
-    load(new URL("./assets/dragon_gate.webp", import.meta.url)),
-    load(new URL("./assets/dragon.webp", import.meta.url)),
-    load(new URL("./assets/stone1.webp", import.meta.url)),
-    load(new URL("./assets/stone3.webp", import.meta.url)),
-  ]);
-  return { fish, gate, dragon, stone, rock, ...paintTextures(paint) };
+function release(image: HTMLCanvasElement) {
+  image.width = image.height = 0;
+}
+
+export async function artwork(scope: Scope, progress?: (n: number, total: number) => void) {
+  const urls = {
+    fish: new URL("./assets/koifish.webp", import.meta.url),
+    gate: new URL("./assets/dragon_gate.webp", import.meta.url),
+    dragon: new URL("./assets/dragon.webp", import.meta.url),
+    stone: new URL("./assets/stone1.webp", import.meta.url),
+    rock: new URL("./assets/stone3.webp", import.meta.url),
+  };
+  const inputs = new AssetManager(load, release);
+  const assets = await inputs.acquireGroup(scope, Object.values(urls), progress);
+  const get = (name: keyof typeof urls) => assets.get(urls[name])!;
+  const textures = paintTextures(paint, { fish: get("fish"), stone: get("stone"), rock: get("rock") });
+  scope.defer(() => Object.values(textures).forEach(release));
+  return { gate: get("gate"), dragon: get("dragon"), ...textures };
 }
 
 // Web draws these once on startup. The mini-game builder bakes them into PNGs.
-export function paintTextures<T>(paint: (width: number, height: number, draw: (ctx: Ink) => void) => T) {
+export function paintTextures<T>(paint: (width: number, height: number, draw: (ctx: Ink) => void) => T,
+  source: { fish: HTMLCanvasElement; stone: CanvasImageSource; rock: CanvasImageSource }) {
   return {
     river: paint(WIDTH, HEIGHT, river),
     cascade: paint(WIDTH, HEIGHT, cascade),
     cliffs: paint(WIDTH, HEIGHT, cliffs),
-    ripple: paint(136, 80, ripple),
     mist: paint(240, 240, ctx => {
       const glow = ctx.createRadialGradient(120, 120, 0, 120, 120, 120);
       glow.addColorStop(0, "#fff8b99a");
@@ -135,7 +145,24 @@ export function paintTextures<T>(paint: (width: number, height: number, draw: (c
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, 240, 240);
     }),
-    bubble: paint(16, 16, ctx => {
+    sheet: paint(sheet.width, sheet.height, ctx => {
+      // Bend the tail in strips without shifting the head or the collision center.
+      poses.forEach((pose, i) => {
+        for (let y = 0; y < source.fish.height; y++) {
+          const bend = Math.round((i - 2) * 3.5 * Math.max(0, (y - 48) / 64) ** 2);
+          ctx.drawImage(source.fish, 0, y, source.fish.width, 1, pose.x + 8 + bend, pose.y + y, 48, 1);
+        }
+      });
+      for (const key of ["stone", "rock"] as const) {
+        const r = frames[key];
+        ctx.drawImage(source[key], r.x, r.y, r.width, r.height);
+      }
+      ctx.save();
+      ctx.translate(frames.ripple.x, frames.ripple.y);
+      ripple(ctx);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(frames.bubble.x, frames.bubble.y);
       ctx.strokeStyle = "#e1fff8a6";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -143,13 +170,24 @@ export function paintTextures<T>(paint: (width: number, height: number, draw: (c
       ctx.stroke();
       ctx.fillStyle = "#f0fffcd9";
       ctx.fillRect(4, 4, 4, 4);
-    }),
-    petal: paint(30, 22, ctx => {
+      ctx.restore();
+      ctx.save();
+      ctx.translate(frames.petal.x, frames.petal.y);
       ctx.fillStyle = "#ffb58f";
       ctx.beginPath();
       ctx.moveTo(2, 18);
       ctx.quadraticCurveTo(3, 1, 28, 3);
       ctx.quadraticCurveTo(22, 22, 2, 18);
+      ctx.fill();
+      ctx.restore();
+      ctx.translate(frames.glint.x + 10, frames.glint.y + 10);
+      ctx.fillStyle = "#ffe796";
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        ctx.lineTo(0, -10);
+        ctx.quadraticCurveTo(1, -1, 10, 0);
+        ctx.rotate(Math.PI / 2);
+      }
       ctx.fill();
     }),
   };

@@ -1,4 +1,4 @@
-import { FixedStep, Scope, type Replay } from "../../src/index.ts";
+import { AssetManager, FixedStep, Scope, type Replay } from "../../src/index.ts";
 import type { FrameClock, MiniAPI, MiniImage } from "../../mini/api.ts";
 import { attachMini, drawSprites } from "../../mini/host.ts";
 import { miniAudio, miniImage, miniStorage } from "../../mini/services.ts";
@@ -9,14 +9,6 @@ import { demonstration } from "./replay.ts";
 import { player, type Cue, type Run } from "./player.ts";
 import { hud, message, type Action } from "./mini-hud.ts";
 
-async function textures(api: MiniAPI) {
-  const images = {} as Artwork<MiniImage>;
-  await Promise.all(textureNames.map(async name => {
-    images[name] = await miniImage(api, `images/${name}.png`);
-  }));
-  return createScene(images);
-}
-
 /** Shared native game. The two entry points only select the platform namespace. */
 export function mountDragon(api: MiniAPI, clock: FrameClock) {
   const scope = new Scope();
@@ -24,12 +16,16 @@ export function mountDragon(api: MiniAPI, clock: FrameClock) {
   const controls = hud();
   const sound = miniAudio<Cue>(api, cue => `audio/${cue}.wav`);
   const user = player(miniStorage(api), sound);
-  let scene: Awaited<ReturnType<typeof textures>> | undefined;
+  const images = new AssetManager((name: typeof textureNames[number]) => miniImage(api, `images/${name}.png`),
+    () => { /* Native Image has no destroy API. Drop references on scope exit. */ });
+  let scene: ReturnType<typeof createScene<MiniImage>> | undefined;
+  let loaded = 0;
   let run: Run | undefined;
   let time = 0;
   let loading = false, hidden = false, painted = false;
   let error = "";
   scope.defer(sound.dispose);
+  scope.defer(() => { scene = undefined; });
   scope.defer(() => run?.dispose());
 
   async function reset(seed: number, replay?: Replay<Command> | "demo") {
@@ -38,7 +34,14 @@ export function mountDragon(api: MiniAPI, clock: FrameClock) {
     painted = false;
     error = "";
     try {
-      scene ??= await textures(api);
+      if (!scene) {
+        loaded = 0;
+        const group = await images.acquireGroup(scope, textureNames, n => { loaded = n; });
+        if (scope.closed) return;
+        const art = {} as Artwork<MiniImage>;
+        for (const name of textureNames) art[name] = group.get(name)!;
+        scene = createScene(art);
+      }
       if (scope.closed) return;
       const next = await session(seed, replay === "demo" ? await demonstration(seed) : replay);
       if (scope.closed) return next.dispose();
@@ -96,7 +99,7 @@ export function mountDragon(api: MiniAPI, clock: FrameClock) {
     frame(ctx, dt) {
       hidden = false;
       if (error) return message(ctx, "轻点重试", error.slice(0, 42));
-      if (!scene || !run || loading) return message(ctx, "跃 龙 门", "正在准备水道…");
+      if (!scene || !run || loading) return message(ctx, "跃 龙 门", `加载画卷 ${loaded} / ${textureNames.length}`);
       const active = run;
       if (!active.paused) {
         time += Math.min(dt, 0.1);

@@ -25,9 +25,14 @@ async function start() {
   ui("rows").textContent = String(ROWS);
   const inspector = import.meta.env.DEV && !bench && new URLSearchParams(location.search).has("debug")
     ? await import("./inspector.ts") : undefined;
-  const scene = createScene(await artwork(), inspector ? MAX_ROWS : ROWS);
+  const images = await artwork(scope, (loaded, total) => {
+    ui("headline").textContent = `加载画卷 ${loaded} / ${total}`;
+  });
+  if (scope.closed) return;
+  const scene = createScene(images, inspector ? MAX_ROWS : ROWS);
   const renderer = await backend.mount(surface, scene.stage);
   scope.defer(renderer.dispose);
+  if (scope.closed) return;
   surface.dataset.renderer = backend.name;
   document.title += ` · ${backend.name}`;
   const clock = new FixedStep(HZ);
@@ -171,6 +176,7 @@ function displayError(error: unknown) {
 }
 
 start().catch(error => {
+  if (scope.closed) return;
   scope.dispose();
   displayError(error);
 });

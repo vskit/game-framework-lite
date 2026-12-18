@@ -18,6 +18,7 @@ export interface Climb {
   tick: number;
   phase: "ready" | "flying" | "lost" | "won";
   reason?: Failure;
+  lastClear?: { tick: number; x: number; y: number };
   passed: number;
   jumps: number;
   revives: number;
@@ -71,6 +72,7 @@ function revive(state: Climb) {
   state.camera.follow({ x: 0, y: offset });
   state.phase = "ready";
   state.reason = undefined;
+  state.lastClear = undefined;
   state.revives++;
 }
 
@@ -105,7 +107,11 @@ export async function createClimb(seed: number, level: Level = defaultLevel) {
         return;
       }
       // Award only after the collision circle has cleared the entire row.
-      if (state.passed < level.rows.length && fish.y > FIRST + state.passed * level.gap + ROCK_HEIGHT / 2 + RADIUS) state.passed++;
+      const rowY = FIRST + state.passed * level.gap;
+      if (state.passed < level.rows.length && fish.y > rowY + ROCK_HEIGHT / 2 + RADIUS) {
+        state.passed++;
+        state.lastClear = { tick: state.tick, x: fish.x, y: rowY };
+      }
       if (fish.y >= gate && state.passed === level.rows.length) state.phase = "won";
     }];
   };

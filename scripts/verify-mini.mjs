@@ -6,6 +6,8 @@ import { device } from "../tests/mini-device.ts";
 import { demonstration } from "../examples/dragon/replay.ts";
 import { ROWS } from "../examples/dragon/model.ts";
 import { notes } from "../examples/dragon/player.ts";
+import { textureNames } from "../examples/dragon/scene.ts";
+import { poses, sheet } from "../examples/dragon/sheet.ts";
 
 // Run the exact bundled entry in a fresh JS realm with one platform namespace.
 // Canvas and PNG decoding are real; API events and the display clock are driven here.
@@ -33,7 +35,15 @@ async function check(name, apiName, compileType) {
   const fillText = ctx.fillText.bind(ctx);
   ctx.fillText = (text, x, y) => { d.labels.push(text); fillText(text, x, y); };
   const draw = ctx.drawImage.bind(ctx);
-  ctx.drawImage = (texture, ...args) => draw(texture.bitmap, ...args);
+  const seen = new Set();
+  ctx.drawImage = (texture, ...args) => {
+    if (args.length === 8) {
+      assert.equal(texture.width, sheet.width);
+      assert.equal(texture.height, sheet.height);
+      if (poses.some(p => p.x === args[0] && p.y === args[1])) seen.add(args[0]);
+    }
+    draw(texture.bitmap, ...args);
+  };
   let screensCreated = 0;
   d.api.createCanvas = () => { screensCreated++; return canvas; };
   const images = [];
@@ -52,15 +62,19 @@ async function check(name, apiName, compileType) {
     [apiName]: d.api, requestAnimationFrame: d.clock.request, cancelAnimationFrame: d.clock.cancel,
   }, { filename: path("game.js"), timeout: 5000 });
   const flush = () => new Promise(resolve => setImmediate(resolve));
+  // AssetManager schedules loaders in a microtask. Wait until they register
+  // the decodes before taking Promise.all's snapshot of the pending images.
+  await Promise.resolve();
+  assert.equal(images.length, textureNames.length);
   await Promise.all(images);
   await flush();
-  assert.equal(images.length, 12);
   let ms = 0;
   const frame = (dt = 1000 / 60) => d.frame(ms += dt);
   frame();
   assert.ok(d.labels.includes("示范"), d.labels.join(","));
   const first = canvas.toBuffer("image/png");
   if (screens) await writeFile(`.tools/screens/${name}-ready.png`, first);
+  for (let i = 0; i < 16; i++) frame();
 
   tap(65, 510);
   frame();
@@ -88,6 +102,7 @@ async function check(name, apiName, compileType) {
   assert.ok(d.labels.includes(`越过 ${ROWS} 道 · 跳跃 ${tape.commands.length} 次 · 复活 0 次`));
   assert.equal([...d.store.values()][0], saved);
   assert.equal(screensCreated, 1);
+  assert.equal(seen.size, poses.length, "Not all swimming frames were rendered");
   const end = canvas.toBuffer("image/png");
   if (screens) await writeFile(`.tools/screens/${name}-won.png`, end);
   for (const cue of Object.keys(notes)) {

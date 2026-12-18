@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { build } from "vite";
 import { paintTextures } from "../examples/dragon/art.ts";
@@ -40,14 +40,18 @@ function wave(frequencies) {
 
 async function assets() {
   const files = new Map();
-  const source = { fish: "koifish", gate: "dragon_gate", dragon: "dragon", stone: "stone1", rock: "stone3" };
+  const load = name => loadImage(`examples/dragon/assets/${name}.webp`);
+  const [fish, stone, rock, gate, dragon] = await Promise.all(
+    ["koifish", "stone1", "stone3", "dragon_gate", "dragon"].map(load),
+  );
   const textures = paintTextures((width, height, draw) => {
     const canvas = createCanvas(width, height);
     draw(canvas.getContext("2d"));
     return canvas;
-  });
+  }, { fish, stone, rock });
+  const sources = { ...textures, gate, dragon };
   for (const key of textureNames) {
-    const image = textures[key] ?? await loadImage(`examples/dragon/assets/${source[key]}.webp`);
+    const image = sources[key];
     const divisor = key === "river" ? 4 : ["cascade", "cliffs", "mist"].includes(key) ? 2 : 1;
     const canvas = createCanvas(image.width / divisor, image.height / divisor);
     canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -97,6 +101,10 @@ for (const name of names) {
   // Only update generated files. In particular, keep IDE private configuration.
   await Promise.all(["images", "audio"].map(dir => mkdir(`${folder}/${dir}`, { recursive: true })));
   await Promise.all([...files].map(([path, data]) => writeFile(`${folder}/${path}`, data)));
+  // Remove only the six obsolete 0.5 build outputs now packed into sheet.png.
+  for (const key of ["fish", "rock", "stone", "ripple", "bubble", "petal"]) {
+    await rm(`${folder}/images/${key}.png`, { force: true });
+  }
   const bytes = [...files.values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
   console.log(`${folder}: ${bytes} bytes, game.js ${Buffer.byteLength(files.get("game.js"))} bytes`);
 }
