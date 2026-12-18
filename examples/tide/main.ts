@@ -1,7 +1,8 @@
 import { AssetManager, FixedStep, Panels, Scheduler, Scope, tween, type Replay } from "../../src/index.ts";
 import { attachSurface } from "../../web/canvas.ts";
 import { backend } from "@renderer";
-import { ROUTE_LENGTH, type Lane } from "./model.ts";
+import { HZ, result, ROUTE_LENGTH, type Lane } from "./model.ts";
+import { recordRoute } from "./route.ts";
 import { illustrations } from "./paint.ts";
 import { createScene } from "./scene.ts";
 import { createPilot } from "./pilot.ts";
@@ -32,7 +33,9 @@ const renderer = await backend.mount(surface, scene.stage).catch(error => {
 scope.defer(renderer.dispose);
 surface.dataset.renderer = backend.name;
 let seed = 2026;
-let pilot = await createPilot(seed);
+const benchmark = new URLSearchParams(location.search).has("bench") ? await recordRoute(seed) : null;
+const intervals: number[] = [];
+let pilot = await createPilot(seed, benchmark?.recording);
 let session = scope.child();
 let idle = 0;
 const uiClock = new Scheduler();
@@ -48,7 +51,8 @@ function refresh() {
   count.textContent = `${passed} / ${ROUTE_LENGTH}`;
   progress.value = passed;
   toggle.textContent = finished ? "同航线再来" : !pilot.started ? "开始航行" : pilot.paused ? "继续航行" : "暂停航行";
-  replay.disabled = !finished;
+  replay.disabled = !!benchmark || !finished;
+  toggle.disabled = fresh.disabled = !!benchmark;
   if (!finished && !pilot.paused) {
     panels.close("banner");
     return;
@@ -95,6 +99,7 @@ async function reset(next: number, recording?: Replay<Lane>) {
 }
 
 function switchMode() {
+  if (benchmark) return;
   if (pilot.state.phase !== "sailing") void reset(seed);
   else {
     pilot.toggle();
@@ -131,16 +136,36 @@ scope.defer(attachSurface(surface, {
   resize: renderer.resize,
   pointer(x) { steer(x < 145 ? 0 : x < 255 ? 1 : 2); },
   suspend() {
+    if (benchmark && pilot.state.phase === "sailing") {
+      if (!pilot.paused) pilot.toggle();
+      banner.hidden = false;
+      banner.textContent = "测量中断，请刷新后保持前台";
+      return;
+    }
     if (pilot.started && !pilot.paused && pilot.state.phase === "sailing") switchMode();
   },
   frame(elapsed) {
+    if (benchmark && (pilot.paused || surface.dataset.benchmark)) return;
     const passed = pilot.state.passed;
     if (!pilot.started) idle += elapsed * 60;
-    pilot.frame(elapsed);
+    // Benchmark advances exactly four logical ticks per presented frame.
+    if (benchmark && pilot.state.tick >= 80) intervals.push(elapsed * 1000);
+    pilot.frame(benchmark ? 4 / HZ : elapsed);
     uiFrames.advance(elapsed, () => uiClock.step());
     if (pilot.state.passed !== passed) refresh();
     scene.sync(pilot.state, idle);
     renderer.present();
+    if (benchmark && pilot.state.phase !== "sailing") {
+      const actual = result(pilot.state);
+      const matched = JSON.stringify(actual) === JSON.stringify(benchmark.expected);
+      intervals.sort((a, b) => a - b);
+      const p95 = intervals[Math.ceil(intervals.length * 0.95) - 1]!.toFixed(2);
+      surface.dataset.benchmark = JSON.stringify({ ...actual, matched, frames: intervals.length, p95 });
+      panels.close("banner");
+      banner.hidden = false;
+      banner.style.cssText = "";
+      banner.textContent = `${matched ? "回放一致" : "回放不一致"} · P95 ${p95} ms`;
+    }
   },
 }));
 window.addEventListener("pagehide", event => {
