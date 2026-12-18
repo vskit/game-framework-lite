@@ -22,6 +22,7 @@ function packageManifest() {
       "./web/*": entry("web/*"),
       "./mini/*": entry("mini/*"),
       "./acceptance": entry("scripts/acceptance"),
+      "./vite": "./scripts/render.mjs",
     },
     peerDependencies: { "pixi.js": "^8.23.0" },
     peerDependenciesMeta: { "pixi.js": { optional: true } },
@@ -41,6 +42,9 @@ export async function packFramework() {
     ], { cwd: workspace, stdio: "inherit" });
     await writeFile(join(stage, "package.json"), JSON.stringify(packageManifest(), null, 2) + "\n");
     await copyFile(join(workspace, "scripts/package.md"), join(stage, "README.md"));
+    for (const file of ["render.mjs", "laya.mjs"]) {
+      await copyFile(join(workspace, "scripts", file), join(stage, "scripts", file));
+    }
     const result = execFileSync(process.execPath, [npm, "pack", "--ignore-scripts", "--json"], {
       cwd: stage, encoding: "utf8",
     });

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import test from "node:test";
 
@@ -14,6 +15,19 @@ test("scaffold rejects paths, reserved names and unknown targets", () => {
     assert.equal(cli("create", id).status, 1, id);
   }
   assert.match(cli("create", "bad-target", "all").stderr, /未知渲染器/);
+});
+
+test("standalone scaffolding never overwrites a project or nests one inside the framework", t => {
+  const parent = mkdtempSync(resolve(tmpdir(), "gfl scaffold-"));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const root = resolve(parent, "already-here");
+  mkdirSync(root);
+  writeFileSync(resolve(root, "main.ts"), "local changes");
+  assert.match(cli("standalone", root).stderr, /不会覆盖/);
+  assert.equal(readFileSync(resolve(root, "main.ts"), "utf8"), "local changes");
+  assert.match(cli("standalone", "inside").stderr, /仓库外目录/);
+  assert.match(cli("standalone", resolve(parent, "game-framework-lite")).stderr, /框架包名/);
+  assert.match(cli("standalone", resolve(parent, "bad"), "all").stderr, /未知渲染器/);
 });
 
 test("scaffold creates a playable project without overwriting an existing directory", t => {

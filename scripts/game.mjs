@@ -7,6 +7,7 @@ import { adapters, directory, examples, renderer, validateId, webConfig, workspa
 
 const help = `npm run game -- <命令> [参数]
   create <id> [canvas|pixi|laya]       新建游戏，默认 canvas
+  standalone <路径> [canvas|pixi|laya] 在仓库外创建可独立安装的游戏
   list                                列出游戏
   brief <id>                          读取玩法规格和验收用例（JSON）
   accept <id>                         无画面执行验收并输出结果（JSON）
@@ -103,6 +104,11 @@ function check(id) {
 export async function run([action, id, key, ...extra]) {
   if (!action || action === "--help") return console.log(help);
   if (action === "list" && !id) return list();
+  if (action === "standalone" && id && !extra.length) {
+    const { standalone } = await import("./standalone.mjs");
+    await standalone(id, key);
+    return;
+  }
   const single = ["check", "brief", "accept"].includes(action);
   if ((!single && !["create", "dev", "build", "preview"].includes(action)) || !id || extra.length ||
       (single && key !== undefined)) throw new Error(help);

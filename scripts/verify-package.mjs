@@ -7,7 +7,7 @@ import { packFramework } from "./pack.mjs";
 
 const { path, archive } = await packFramework();
 for (const { path: file } of archive.files) {
-  assert.match(file, /^(package\.json|README\.md|((src|web|mini)\/[^/]+|scripts\/acceptance)\.(js|d\.ts))$/);
+  assert.match(file, /^(package\.json|README\.md|scripts\/(render|laya)\.mjs|((src|web|mini)\/[^/]+|scripts\/acceptance)\.(js|d\.ts))$/);
 }
 
 // 在系统临时目录中安装，避免测试误用仓库自己的 exports、开发依赖或源码。
@@ -24,10 +24,13 @@ try {
     import { viewport } from "game-framework-lite/mini/host";
     import { miniStorage } from "game-framework-lite/mini/services";
     import { evaluate } from "game-framework-lite/acceptance";
+    import { standaloneConfig } from "game-framework-lite/vite";
     assert.equal(new FixedStep().advance(1/30, () => {}), 2);
     assert.equal(backend.name, "Canvas 2D");
     for (const fn of [attachSurface, viewport, miniStorage, evaluate]) assert.equal(typeof fn, "function");
     assert.throws(() => import.meta.resolve("pixi.js"), { code: "ERR_MODULE_NOT_FOUND" });
+    await assert.rejects(standaloneConfig({ mode: "pixi" }), /npm install pixi.js/);
+    assert.match((await standaloneConfig({ mode: "canvas" })).resolve.alias["@renderer"], /canvas-view\\.js$/);
   `], { cwd, stdio: "inherit" });
   console.log(`安装包离线验证通过：${archive.filename}，${archive.size} 字节`);
 } finally {
