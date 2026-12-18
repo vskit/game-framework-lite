@@ -7,3 +7,4 @@ export { clamp, lerp, distanceSquared, intersects, type Vector2, type Rect, type
 export { Pool, type PoolOptions } from "./pool.ts";
 export { StateMachine, type Transitions } from "./fsm.ts";
 export { tween, type Tween } from "./tween.ts";
+export { AssetManager } from "./assets.ts";
