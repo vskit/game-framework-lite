@@ -22,7 +22,13 @@
 
 扩展新的 Web 后端时，实现 `web/sprites.ts` 的 `Backend.mount`，提供 `resize`、`present`、`dispose`，在 `scripts/render.mjs` 的 `adapters` 里登记入口，检查构建和基准结果。精灵中心为原点、位置为逻辑像素、旋转为顺时针弧度。创建后保持顺序、源图和目标尺寸不变，可更新位置、显隐、旋转、`opacity`（默认 1）和 `region`（默认整图）。复用图集中的区域对象，便于 PixiJS 和 LayaAir 按源图与区域缓存子纹理。LayaAir 上传画布时需声明 sRGB 和预乘透明度，避免半透明光晕过曝。
 
-原有 `attachCanvas` 仍可用于自行绘制；`attachSurface` 则统一管理指针、可见性和逐帧驱动。
+## 挂载与卸载
+
+`attachCanvas` 适用于自行绘制；`attachSurface` 统一管理指针、可见性和帧循环。页面在后台挂载时不会请求帧，恢复后的第一帧时间差为零。首次 `resize` 抛错时，宿主会断开尺寸观察。
+
+宿主和渲染器分别拥有不同资源。`await backend.mount(...)` 成功后，先用 `scope.defer(() => renderer.dispose())` 登记渲染器，再用 `scope.defer(attachSurface(...))` 登记宿主。作用域逆序清理，先停帧和解绑，再释放渲染资源。若挂载中途退出，等 `mount` 返回后先登记销毁，再检查 `scope.closed`，避免给已退出的世界重新启动帧循环。
+
+PixiJS、LayaAir 挂载失败时会尝试回收已经创建的资源。已销毁的纹理缓存不能再调用 `get`；需要重开时重新挂载。出现清理异常时查看 `AggregateError.errors`，不要重试销毁同一个资源。
 
 ## 示例基准
 

@@ -61,6 +61,12 @@ npm run game -- dev my-game
 
 只想使用框架核心？参见 [最小逻辑世界与 API 用法](src/README.md)。本框架不提供完整刚体引擎或平台 SDK。
 
+## 1.x 兼容约定
+
+游戏代码通过包名和[公开子入口](scripts/package.md)使用框架。1.x 保留现有公开调用方式，新增可选能力用次版本，破坏兼容的修改用主版本。渲染器对接以 `Backend`、`Renderer2D` 和 `Stage2D` 为准，不依赖具体引擎对象。示例源码、构建目录、内部模块和第三方引擎版本不在兼容范围内。
+
+从 0.9 升级时，先检查[异步资源取消](src/README.md#资源和对象复用)与[渲染器卸载](web/README.md#挂载与卸载)。独立项目需要替换 `vendor/` 中引用的安装包并更新锁文件；仓库内项目直接使用新源码。升级后重新运行游戏自己的测试与固定输入验收，框架版本不保证不同玩法版本的录像结果相同。
+
 ## 开发与发布
 
 ### 独立项目
@@ -104,6 +110,7 @@ npm run --silent game -- accept my-game
 - `npm run check` / `npm test`：类型检查和仓库测试。自建游戏单独运行 `npm run game -- check <id>`。
 - `npm run build`：生成 `dist/src/`、`dist/web/`、`dist/mini/`、`dist/scripts/` 和类型声明。本地和安装包使用同一份[公开入口清单](package.json)。从 0.9 升级时，若曾直接引用 `dist/lib/`，请改为从 `game-framework-lite` 导入；旧构建目录不会自动更新。
 - `npm run verify:package`：在仓库外仅安装框架，检查运行时导出和类型声明。核心、原生宿主及验收器只用 ES2022 类型；浏览器端另加 DOM 类型，不靠已安装的引擎或 Vite 补全声明。
-- `npm run verify`：检查、测试、运行 `verify:examples` 玩法验收、构建库与内置示例，再运行原生小游戏模拟验证、仓库内脚手架验证和 `verify:package` 离线装包测试。不会遍历或重建自建游戏，也不替代真机测试。
+- `npm run verify:stability`：运行[千局压力检查与 gzip 预算](scripts/README.md#框架稳定性回归)。也可用 `npm run stress` 单独检查生命周期。
+- `npm run verify`：检查、测试、运行稳定性回归与 `verify:examples` 玩法验收、构建库与内置示例，再运行原生小游戏模拟验证、仓库内脚手架验证和 `verify:package` 离线装包测试。不会遍历或重建自建游戏，也不替代真机测试。
 - `npm run verify:standalone`：在系统临时目录生成独立项目，安装依赖、移动后离线重装、检查开发服务与预览、构建三个后端，最后清理。首次获取工具和引擎依赖可能需要联网，故不并入常规验证。
 - `npm run size`：分别报告核心、适配器和完整示例的原始字节数与逐文件 gzip 之和。完整示例已含所用框架代码，无需重复相加。
