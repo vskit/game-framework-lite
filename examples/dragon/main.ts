@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { backend } from "@renderer";
-import { FixedStep, Scope, saveSlot, type AudioPort, type Replay } from "../../src/index.ts";
+import { FixedStep, Scope, type Replay } from "../../src/index.ts";
 import { attachSurface } from "../../web/canvas.ts";
 import { controls } from "../../web/controls.ts";
 import { browserStorage, chimes, pageLifetime } from "../../web/platform.ts";
@@ -9,25 +9,16 @@ import { HEIGHT, HZ, ROWS, WIDTH, summary, type Command, type Jump } from "./mod
 import { demonstration } from "./replay.ts";
 import { createScene } from "./scene.ts";
 import { session } from "./session.ts";
-import { defaultLevel, MAX_ROWS } from "./level.ts";
+import { MAX_ROWS } from "./level.ts";
+import { notes, player, reasons, viewOf, type View } from "./player.ts";
 
 const ui = (id: string) => document.getElementById(id)!;
 const surface = ui("surface");
 const scope = new Scope();
 const bench = new URLSearchParams(location.search).has("bench");
-const reasons = { bank: "撞上岸壁", fall: "跌入深潭", stone: "撞上岩石", miss: "错过龙门正中" };
-const classic = defaultLevel.gap === 600 && defaultLevel.gateOffset === 500 &&
-  ROWS === 7 && defaultLevel.rows.every(row => row === null);
-const slot = saveSlot(browserStorage, classic ? "dragon:v1" : `dragon:v1:${JSON.stringify(defaultLevel)}`, raw => {
-  if (!raw || typeof raw !== "object" || !("best" in raw) || !("sound" in raw)) return;
-  const { best, sound } = raw;
-  if (typeof best === "number" && Number.isInteger(best) && best >= 0 && best <= ROWS &&
-    typeof sound === "boolean") return { best, sound };
-});
-const profile = slot.load({ best: 0, sound: true });
-const audio: AudioPort<"jump" | "pass" | "won" | "lost"> = chimes({
-  jump: [660], pass: [784, 988], won: [523, 659, 784, 1047, 1319], lost: [330, 247, 165],
-});
+const audio = chimes(notes);
+const user = player(browserStorage, audio);
+const { profile } = user;
 scope.defer(audio.dispose);
 
 async function start() {
@@ -77,13 +68,10 @@ async function start() {
     run.input(jump);
   }
 
-  type View = "ready" | "playing" | "lost" | "won" | "paused" | "replayEnd";
   const tools = controls<View>(ui("tools"), [
     { label: "示范", visible: v => v === "ready", run: () => reset(run.seed, "demo") },
     { label: () => profile.sound ? "声音开" : "声音关", run() {
-      profile.sound = !profile.sound;
-      slot.save(profile);
-      if (profile.sound) { audio.unlock(); audio.play("jump"); }
+      user.toggleSound();
       refresh();
     } },
     { label: "暂停", visible: v => v === "playing", run: () => pause(true) },
@@ -100,9 +88,8 @@ async function start() {
   scope.defer(actions.dispose);
 
   function refresh() {
-    const { phase, passed, jumps, revives, reason } = run.state;
-    const view: View = run.paused ? "paused" : run.replaying ? run.finished ? "replayEnd" : "playing"
-      : phase === "flying" ? "playing" : phase;
+    const { passed, jumps, revives, reason } = run.state;
+    const view = viewOf(run);
     ui("score").textContent = `${passed} / ${ROWS}`;
     ui("best").textContent = `最佳 ${profile.best}`;
     ui("engine").textContent = `${backend.name}  ·  水道 ${run.seed}`;
@@ -122,19 +109,7 @@ async function start() {
   }
 
   function step() {
-    const { phase, passed, jumps } = run.state;
-    run.step();
-    const state = run.state;
-    if (!run.replaying && state.passed > profile.best) {
-      profile.best = state.passed;
-      slot.save(profile);
-    }
-    if (!run.replaying && profile.sound) {
-      if (phase !== state.phase && (state.phase === "lost" || state.phase === "won")) audio.play(state.phase);
-      else if (passed !== state.passed) audio.play("pass");
-      else if (jumps !== state.jumps) audio.play("jump");
-    }
-    if (phase !== state.phase || passed !== state.passed) refresh();
+    if (user.step(run)) refresh();
   }
 
   const keyboard = (e: KeyboardEvent) => {

@@ -1,12 +1,14 @@
-import type { Sprite2D, Stage2D } from "../../web/sprites.ts";
-import type { artwork } from "./art.ts";
 import { HEIGHT, WIDTH, type Climb } from "./model.ts";
 import { defaultLevel, gateY, STONES } from "./level.ts";
 
-/** All three engines retain these textures and draw slots across restarts. */
-export function createScene(art: Awaited<ReturnType<typeof artwork>>, capacity = defaultLevel.rows.length) {
-  const sprites: Sprite2D[] = [];
-  function add(image: HTMLCanvasElement, width = image.width, height = image.height) {
+export const textureNames = ["fish", "gate", "dragon", "stone", "rock", "river", "cascade",
+  "cliffs", "ripple", "mist", "bubble", "petal"] as const;
+export type Artwork<T> = Record<typeof textureNames[number], T>;
+
+/** Images can be Web canvases or native textures. No engine handles enter the model. */
+export function createScene<T extends { width: number; height: number }>(art: Artwork<T>, capacity = defaultLevel.rows.length) {
+  const sprites: { image: T; width: number; height: number; x: number; y: number; rotation: number; visible: boolean }[] = [];
+  function add(image: T, width = image.width, height = image.height) {
     const node = { image, width, height, x: WIDTH / 2, y: HEIGHT / 2, rotation: 0, visible: true };
     sprites.push(node);
     return node;
@@ -27,7 +29,7 @@ export function createScene(art: Awaited<ReturnType<typeof artwork>>, capacity =
   });
   const koi = add(art.fish);
   const dragon = add(art.dragon);
-  const stage: Stage2D = { width: WIDTH, height: HEIGHT, sprites };
+  const stage = { width: WIDTH, height: HEIGHT, sprites };
 
   function sync(state: Climb, time: number) {
     const { camera, fish, phase } = state;

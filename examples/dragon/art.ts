@@ -118,8 +118,12 @@ export async function artwork() {
     load(new URL("./assets/stone1.webp", import.meta.url)),
     load(new URL("./assets/stone3.webp", import.meta.url)),
   ]);
+  return { fish, gate, dragon, stone, rock, ...paintTextures(paint) };
+}
+
+// Web draws these once on startup. The mini-game builder bakes them into PNGs.
+export function paintTextures<T>(paint: (width: number, height: number, draw: (ctx: Ink) => void) => T) {
   return {
-    fish, gate, dragon, stone, rock,
     river: paint(WIDTH, HEIGHT, river),
     cascade: paint(WIDTH, HEIGHT, cascade),
     cliffs: paint(WIDTH, HEIGHT, cliffs),
@@ -142,7 +146,11 @@ export async function artwork() {
     }),
     petal: paint(30, 22, ctx => {
       ctx.fillStyle = "#ffb58f";
-      ctx.fill(new Path2D("M2 18 Q3 1 28 3 Q22 22 2 18"));
+      ctx.beginPath();
+      ctx.moveTo(2, 18);
+      ctx.quadraticCurveTo(3, 1, 28, 3);
+      ctx.quadraticCurveTo(22, 22, 2, 18);
+      ctx.fill();
     }),
   };
 }
