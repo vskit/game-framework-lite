@@ -8,3 +8,4 @@ export { Pool, type PoolOptions } from "./pool.ts";
 export { StateMachine, type Transitions } from "./fsm.ts";
 export { tween, type Tween } from "./tween.ts";
 export { AssetManager } from "./assets.ts";
+export { Panels, type Panel } from "./panels.ts";

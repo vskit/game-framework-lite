@@ -1,4 +1,4 @@
-import { Scope, type Replay } from "../../src/index.ts";
+import { AssetManager, FixedStep, Panels, Scheduler, Scope, tween, type Replay } from "../../src/index.ts";
 import { attachSurface } from "../../web/canvas.ts";
 import { backend } from "@renderer";
 import { ROUTE_LENGTH, type Lane } from "./model.ts";
@@ -17,9 +17,13 @@ const route = document.querySelector("#seed")!;
 const progress = document.querySelector("progress")!;
 const count = document.querySelector("#progress")!;
 const scope = new Scope();
-const scene = createScene(illustrations());
+const art = new AssetManager(illustrations, assets => {
+  for (const { image } of Object.values(assets)) image.width = image.height = 0;
+});
+const scene = createScene(await art.acquire(scope, "tide"));
 document.title += ` · ${backend.name}`;
 const renderer = await backend.mount(surface, scene.stage).catch(error => {
+  scope.dispose();
   banner.hidden = false;
   banner.textContent = `${backend.name} 初始化失败：${String(error)}`;
   toggle.disabled = fresh.disabled = true;
@@ -31,6 +35,9 @@ let seed = 2026;
 let pilot = await createPilot(seed);
 let session = scope.child();
 let idle = 0;
+const uiClock = new Scheduler();
+const uiFrames = new FixedStep();
+let panels = new Panels<"banner">(session);
 
 function refresh() {
   const { phase, passed, lives: health, score } = pilot.state;
@@ -42,9 +49,23 @@ function refresh() {
   progress.value = passed;
   toggle.textContent = finished ? "同航线再来" : !pilot.started ? "开始航行" : pilot.paused ? "继续航行" : "暂停航行";
   replay.disabled = !finished;
-  banner.hidden = !finished && !pilot.paused;
-  const status = phase === "arrived" ? "顺利抵港" : "触礁沉船";
-  banner.textContent = finished ? `${status} · 收到 ${score.value} 封信` : "已暂停";
+  if (!finished && !pilot.paused) {
+    panels.close("banner");
+    return;
+  }
+  panels.open("banner", panel => {
+    const status = phase === "arrived" ? "顺利抵港" : "触礁沉船";
+    banner.textContent = finished ? `${status} · 收到 ${score.value} 封信` : "已暂停";
+    banner.hidden = false;
+    panel.scope.defer(() => { banner.hidden = true; });
+    tween(uiClock, panel.scope, {
+      from: 0, to: 1, steps: 10, ease: t => 1 - (1 - t) ** 3,
+      write: t => {
+        banner.style.opacity = String(t);
+        banner.style.transform = `translateY(${12 * (1 - t)}px)`;
+      },
+    });
+  });
 }
 
 function bind() {
@@ -67,6 +88,7 @@ async function reset(next: number, recording?: Replay<Lane>) {
   }
   seed = next;
   pilot = loaded;
+  panels = new Panels(session);
   idle = 0;
   if (!recording) pilot.toggle();
   bind();
@@ -115,6 +137,7 @@ scope.defer(attachSurface(surface, {
     const passed = pilot.state.passed;
     if (!pilot.started) idle += elapsed * 60;
     pilot.frame(elapsed);
+    uiFrames.advance(elapsed, () => uiClock.step());
     if (pilot.state.passed !== passed) refresh();
     scene.sync(pilot.state, idle);
     renderer.present();
