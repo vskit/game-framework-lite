@@ -2,6 +2,7 @@ import { Container, Rectangle, Sprite, Texture, WebGLRenderer } from "pixi.js";
 import type { Backend } from "./sprites.ts";
 import { textureCache } from "./regions.ts";
 
+/** 只创建 WebGLRenderer，不另启 Pixi Ticker，以免同一局被两个时钟重复推进。 */
 export const backend: Backend = {
   name: "PixiJS",
   async mount(root, stage) {
@@ -9,6 +10,7 @@ export const backend: Backend = {
     const renderer = new WebGLRenderer();
     await renderer.init({ canvas, width: stage.width, height: stage.height, resolution: 1 });
     const layer = new Container();
+    // 子纹理只选择源图矩形，销毁单个视图时不能连同其他精灵共享的 source 一起销毁。
     const textures = textureCache<Texture>(
       image => Texture.from(image, true),
       (sheet, r) => new Texture({ source: sheet.source, frame: new Rectangle(r.x, r.y, r.width, r.height) }),
@@ -34,6 +36,7 @@ export const backend: Backend = {
           const { node } = binding;
           if (binding.region !== item.region) {
             node.texture = textures.get(item.image, item.region);
+            // Pixi 根据纹理原始尺寸计算缩放；换帧后重新应用目标尺寸，避免精灵跳变。
             node.width = item.width;
             node.height = item.height;
             binding.region = item.region;

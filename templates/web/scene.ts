@@ -2,6 +2,7 @@ import { seededRandom } from "../../src/index.ts";
 import type { Sprite2D } from "../../web/sprites.ts";
 import { rounds, ticksPerStar, type newGame } from "./model.ts";
 
+/** 启动时用离屏画布生成贴图，三个后端共享这份输入；逐帧同步不重绘贴图。 */
 function sprite(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): Sprite2D {
   const image = document.createElement("canvas");
   image.width = width;
@@ -18,6 +19,7 @@ export function createScene() {
     colors.addColorStop(1, "#ea9c93");
     ctx.fillStyle = colors;
     ctx.fillRect(0, 0, 360, 480);
+    // 背景与玩法使用不同随机序列，调整星空密度不会改变下一颗星的落点。
     const random = seededRandom(42);
     ctx.fillStyle = "#fff4d493";
     for (let i = 0; i < 90; i++) ctx.fillRect(random() * 360, random() * 390, 1.5, 1.5);
@@ -53,6 +55,7 @@ export function createScene() {
     ctx.fillRect(4, 12, 82, 6);
   });
   boat.y = 428;
+  // 只读取玩法状态，把航道编号转换为中心坐标。得分与碰撞不依赖这里的显示位置。
   function sync(state: ReturnType<typeof newGame>["state"]) {
     boat.x = 60 + state.lane * 120;
     star.visible = state.dropped < rounds;

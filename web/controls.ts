@@ -6,7 +6,10 @@ export interface ActionButton<S> {
   run(): void;
 }
 
-/** Mount once, update in place so keyboard focus survives state changes. */
+/**
+ * 按声明一次性创建按钮，首次调用 update 后才显示。
+ * 后续就地更新文案和可用状态以保留键盘焦点，退出页面时调用 dispose 解绑并移除节点。
+ */
 export function controls<S>(parent: HTMLElement, actions: readonly ActionButton<S>[]) {
   const bindings = actions.map(action => {
     const node = parent.ownerDocument.createElement("button");

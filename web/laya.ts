@@ -1,7 +1,7 @@
 import type { Backend } from "./sprites.ts";
 import { textureCache } from "./regions.ts";
 
-// Narrow boundary for the official, non-ESM LayaAir 3.3 Web scripts.
+// 官方 3.3 脚本通过全局变量提供 API。只在适配器内声明用到的部分，不向玩法暴露引擎类型。
 interface Texture { destroy(): void }
 interface Bitmap extends Texture {
   setImageData(image: HTMLCanvasElement, premultiply: boolean, flip: boolean): void;
@@ -47,8 +47,8 @@ function load(doc: Document, name: string) {
 export const backend: Backend = {
   name: "LayaAir",
   async mount(root, stage) {
-    // Laya owns a singleton window, viewport, input listeners and render loop.
-    // A private same-origin document lets us release all of them on unmount.
+    // Laya 为当前窗口维护全局舞台、视口、事件和渲染循环。用同源 iframe 隔离它们，
+    // 让外层容器统一接收输入，并在卸载时通过移除 iframe 一起释放。
     const frame = document.createElement("iframe");
     frame.title = "LayaAir 3.3";
     frame.tabIndex = -1;
@@ -64,8 +64,8 @@ export const backend: Backend = {
       const canvas = Laya.Browser.mainCanvas.source;
       const bitmaps: Bitmap[] = [];
       const textures = textureCache<Texture>(image => {
-        // Canvas pixels are sRGB. Match the texture metadata and premultiplied upload
-        // so Laya doesn't gamma-encode already encoded translucent colors again.
+        // 画布颜色已是 sRGB。创建纹理和上传像素都声明预乘透明度，
+        // 否则半透明边缘会被再次做伽马转换，出现发白的光晕。
         const bitmap = new Laya.Texture2D(image.width, image.height, Laya.TextureFormat.R8G8B8A8, false, false, true, true);
         bitmap.setImageData(image, true, false);
         bitmaps.push(bitmap);
@@ -97,6 +97,7 @@ export const backend: Backend = {
             node.alpha = item.opacity ?? 1;
             node.visible = item.visible;
             node.pos(item.x, item.y);
+            // 框架与 Canvas 使用弧度，只有 Laya 节点使用角度。
             node.rotation = item.rotation * 180 / Math.PI;
           });
         },

@@ -1,5 +1,6 @@
 import type { Backend } from "./sprites.ts";
 
+/** 无额外引擎的精灵后端。每帧按舞台顺序重绘，不持有独立的动画时钟。 */
 export const backend: Backend = {
   name: "Canvas 2D",
   async mount(root, stage) {
@@ -23,6 +24,7 @@ export const backend: Backend = {
           ctx.rotate(sprite.rotation);
           const { image, width, height, region } = sprite;
           ctx.globalAlpha = sprite.opacity ?? 1;
+          // 旋转中心已移到精灵中心；目标矩形从负半宽、负半高开始，裁切区域仍用源图坐标。
           if (region) {
             ctx.drawImage(image, region.x, region.y, region.width, region.height, -width / 2, -height / 2, width, height);
           } else ctx.drawImage(image, -width / 2, -height / 2, width, height);

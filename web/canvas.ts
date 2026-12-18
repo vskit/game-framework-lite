@@ -1,3 +1,4 @@
+/** width、height 是游戏的逻辑尺寸，pointer 收到的是同一坐标系中的位置。 */
 export interface SurfaceHost {
   width: number;
   height: number;
@@ -9,6 +10,7 @@ export interface CanvasHost extends SurfaceHost {
   frame(context: CanvasRenderingContext2D, elapsed: number): void;
 }
 
+/** 适用于直接用 Canvas API 绘制的游戏。重设画布尺寸后恢复从逻辑像素到物理像素的变换。 */
 export function attachCanvas(canvas: HTMLCanvasElement, host: CanvasHost): () => void {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
@@ -25,7 +27,10 @@ export function attachCanvas(canvas: HTMLCanvasElement, host: CanvasHost): () =>
   });
 }
 
-/** One game clock for every backend. CSS controls display size. */
+/**
+ * 将可见容器接入浏览器的帧循环。CSS 决定显示大小，resize 接收绘制缓冲区的像素尺寸，
+ * frame 接收经过的秒数。返回值用于解绑输入、尺寸观察和帧循环，不负责销毁渲染器。
+ */
 export function attachSurface(canvas: HTMLElement, host: SurfaceHost & {
   resize(width: number, height: number): void;
   frame(elapsed: number): void;
@@ -48,6 +53,7 @@ export function attachSurface(canvas: HTMLElement, host: SurfaceHost & {
     if (!e.isPrimary || e.button !== 0) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width && rect.height) {
+      // clientX/Y 和布局矩形都使用 CSS 像素，按比例映射即可，不能再乘设备像素比。
       host.pointer?.(
         (e.clientX - rect.left) * host.width / rect.width,
         (e.clientY - rect.top) * host.height / rect.height,
@@ -65,6 +71,7 @@ export function attachSurface(canvas: HTMLElement, host: SurfaceHost & {
   };
   doc.addEventListener("visibilitychange", () => {
     window.cancelAnimationFrame(handle);
+    // 恢复后第一帧的 dt 为零，避免把用户停留在后台的时间补算进玩法。
     last = undefined;
     if (doc.hidden) host.suspend?.();
     else handle = window.requestAnimationFrame(frame);

@@ -1,10 +1,10 @@
-// Delay even the property access: sandboxed browsers can throw on localStorage.
+// 部分受限页面仅访问 localStorage 属性就会抛错。延迟到实际读写时，让 saveSlot 处理异常。
 export const browserStorage = {
   getItem: (key: string) => window.localStorage.getItem(key),
   setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
 };
 
-/** Short melodic cues. Call unlock from a user gesture, never at module load. */
+/** 每组频率（Hz）按顺序合成为短音效。在点击或按键回调中调用 unlock，避免浏览器阻止自动播放。 */
 export function chimes<Cue extends string>(notes: Record<Cue, readonly number[]>) {
   let audio: AudioContext | undefined;
   let disposed = false;
@@ -40,7 +40,7 @@ export function chimes<Cue extends string>(notes: Record<Cue, readonly number[]>
   };
 }
 
-/** Keep back/forward-cache pages alive; release the host on actual navigation. */
+/** 进入浏览器前进/后退缓存时只暂停，真正离开才销毁；返回值只解除 pagehide 监听。 */
 export function pageLifetime(suspend: () => void, dispose: () => void) {
   const hide = (event: PageTransitionEvent) => event.persisted ? suspend() : dispose();
   window.addEventListener("pagehide", hide);

@@ -1,7 +1,7 @@
 import { Camera2D, Entities, Game, intersects, seededRandom, type Module, type Vector2 } from "../../src/index.ts";
 import { birthY, defaultLevel, FIRST, gateY, STONES, type Level } from "./level.ts";
 
-// World coordinates match the original 800 × 1600 Cocos design, positive Y up.
+// 沿用原作 800 × 1600 设计尺寸，世界坐标向上为正；到屏幕坐标的翻转交给 Camera2D。
 export const WIDTH = 800, HEIGHT = 1600, HZ = 60;
 export const ROWS = defaultLevel.rows.length, RADIUS = 10;
 export const ROCK_WIDTH = 40, ROCK_HEIGHT = 36, GATE_HALF = 210;
@@ -18,6 +18,7 @@ export interface Climb {
   tick: number;
   phase: "ready" | "flying" | "lost" | "won";
   reason?: Failure;
+  /** 最近一次越过岩石的世界坐标和帧号。场景据此还原粒子，而无需把粒子本身写入录像。 */
   lastClear?: { tick: number; x: number; y: number };
   passed: number;
   jumps: number;
@@ -28,7 +29,7 @@ function populate(stones: Entities<Stone>, seed: number, level: Level) {
   const random = seededRandom(seed);
   let shift = 0;
   for (const [row, fixed] of level.rows.entries()) {
-    // Three separated rocks per row; leave space at both banks.
+    // 即使关卡手动指定了这一排的位置，也照常消耗随机数，保证后续随机排不受影响。
     if (row) shift += (shift > 0 ? -1 : 1) * (100 + Math.floor(random() * 91));
     for (let i = 0; i < STONES; i++) {
       const x = (i - 1) * 216 + Math.round(shift * 0.48 + random() * 90 - 45);
@@ -37,7 +38,7 @@ function populate(stones: Entities<Stone>, seed: number, level: Level) {
   }
 }
 
-// The original body sleeps before each impulse. A tap replaces, not adds, velocity.
+/** 每次点按重置速度而非叠加冲量，再按固定步长应用重力和阻尼。无输入时继续惯性运动。 */
 export function move(fish: Fish, jump?: Jump) {
   if (jump) {
     fish.vx = jump === "left" ? -312 : 312;
@@ -50,6 +51,7 @@ export function move(fish: Fish, jump?: Jump) {
   fish.y += fish.vy / HZ;
 }
 
+/** 碰撞使用世界坐标。先排除越界和落水，再按高度过滤岩石，最后做圆与矩形的精确相交测试。 */
 export function hazard(fish: Fish, stones: Entities<Stone>, cameraY: number, level: Level): Failure | undefined {
   if (Math.abs(fish.x) >= WIDTH / 2 - RADIUS) return "bank";
   if (fish.y <= cameraY - HEIGHT / 2 + RADIUS) return "fall";
@@ -106,7 +108,7 @@ export async function createClimb(seed: number, level: Level = defaultLevel) {
         state.reason = reason;
         return;
       }
-      // Award only after the collision circle has cleared the entire row.
+      // 鱼的碰撞圆下缘完全越过岩石上缘才更新检查点，避免同帧碰撞又得分。
       const rowY = FIRST + state.passed * level.gap;
       if (state.passed < level.rows.length && fish.y > rowY + ROCK_HEIGHT / 2 + RADIUS) {
         state.passed++;
@@ -118,6 +120,7 @@ export async function createClimb(seed: number, level: Level = defaultLevel) {
   await game.replace({ modules: [world] });
   return {
     state,
+    /** 返回是否真正消耗了一个逻辑帧。等待起跳和无效的复活指令不计入录像。 */
     step(input?: Command): boolean {
       if (state.phase === "won" || (input === "revive") !== (state.phase === "lost")) return false;
       if (state.phase === "ready" && !input) return false;

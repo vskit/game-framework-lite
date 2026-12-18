@@ -1,3 +1,4 @@
+// 项目入口负责连接平台与玩法。构建时 @renderer 只指向选中的后端，model.ts 无需了解引擎。
 import { backend } from "@renderer";
 import { FixedStep } from "../../src/index.ts";
 import { attachSurface } from "../../web/canvas.ts";
@@ -18,6 +19,7 @@ let game = newGame();
 
 function choose(lane: number) {
   if (game.state.dropped === rounds) {
+    // 换局只重建玩法状态，复用已有精灵和纹理，清掉上一局未满一帧的时间。
     clock.reset();
     game = newGame();
   }
@@ -43,6 +45,7 @@ const detach = attachSurface(surface, {
   suspend: () => clock.reset(),
   frame(dt) {
     const { state } = game;
+    // 低帧率时可能执行多次逻辑更新，但每个显示帧只提交一次最新画面。
     clock.advance(dt, game.step);
     scene.sync(state);
     renderer.present();
@@ -54,6 +57,7 @@ const detach = attachSurface(surface, {
   },
 });
 window.addEventListener("pagehide", event => {
+  // 浏览器可能缓存整个页面用于后退恢复，此时保留渲染器和输入绑定。
   if (event.persisted) return;
   window.removeEventListener("keydown", key);
   detach();
