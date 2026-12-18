@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { FixedStep } from "../src/index.ts";
 import { summary } from "../examples/dragon/model.ts";
 import { demonstration } from "../examples/dragon/replay.ts";
 import { session } from "../examples/dragon/session.ts";
@@ -42,4 +43,21 @@ test("default demonstration reaches the gate in 371 ticks with 27 jumps", async 
   assert.equal(run.state.jumps, 27);
   assert.equal(run.state.phase, "won");
   run.dispose();
+});
+
+test("dragon: 30, 60 and 144 Hz hosts and four-tick benchmark agree at the gate", async () => {
+  const tape = await demonstration(2026);
+  const benchmark = await session(2026, tape);
+  for (let frame = 0; frame < Math.ceil(tape.ticks / 4); frame++) {
+    for (let i = 0; i < 4; i++) benchmark.step();
+  }
+  const expected = summary(benchmark.state);
+  benchmark.dispose();
+  for (const rate of [30, 60, 144]) {
+    const run = await session(2026, tape);
+    const clock = new FixedStep();
+    for (let frame = 0; frame < 8 * rate; frame++) clock.advance(1 / rate, run.step);
+    assert.deepEqual(summary(run.state), expected);
+    run.dispose();
+  }
 });

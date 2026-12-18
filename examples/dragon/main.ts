@@ -145,8 +145,17 @@ async function start() {
   const durations: number[] = [];
   let frames = 0;
   refresh();
+  function draw() {
+    scene.sync(run.state, time);
+    renderer.present();
+  }
   scope.defer(attachSurface(surface, {
-    width: WIDTH, height: HEIGHT, resize: renderer.resize,
+    width: WIDTH, height: HEIGHT,
+    resize(width, height) {
+      renderer.resize(width, height);
+      // Resizing clears the backing buffer, even while the game is paused.
+      draw();
+    },
     pointer: x => input(x < WIDTH / 2 ? "left" : "right"),
     suspend: () => pause(true),
     frame(dt) {
@@ -156,13 +165,16 @@ async function start() {
       else if (!run.finished) {
         if (++frames > 20) durations.push(dt * 1000);
         for (let i = 0; i < 4 && !run.finished; i++) step();
-        if (run.finished) {
+        if (run.finished || frames >= Math.ceil(course.ticks / 4)) {
           const p95 = durations.sort((a, b) => a - b)[Math.ceil(durations.length * 0.95) - 1];
-          surface.dataset.benchmark = JSON.stringify({ ...summary(run.state), p95 });
+          const result = summary(run.state);
+          const ok = result.phase === "won" && result.passed === ROWS && result.tick === course.ticks &&
+            result.jumps === course.commands.length && result.revives === 0;
+          surface.dataset.benchmark = JSON.stringify({ ...result, ok, p95 });
+          if (!ok) throw new Error("Dragon replay diverged");
         }
       }
-      scene.sync(run.state, time);
-      renderer.present();
+      draw();
     },
   }));
 }
