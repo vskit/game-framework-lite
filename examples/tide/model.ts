@@ -13,6 +13,7 @@ export interface Gate {
   y: number;
   mail: Lane;
   reef: Lane;
+  collected?: boolean;
 }
 
 export interface Voyage {
@@ -67,7 +68,8 @@ export async function createVoyage(seed: number) {
         for (const gate of state.gates) {
           gate.y += SPEED;
           if (gate.y < BOAT_Y || gate.y - SPEED >= BOAT_Y) continue;
-          if (Math.abs(state.x - laneX(gate.mail)) < 44) state.score.value++;
+          gate.collected = Math.abs(state.x - laneX(gate.mail)) < 44;
+          if (gate.collected) state.score.value++;
           if (Math.abs(state.x - laneX(gate.reef)) < 44) state.lives--;
           state.passed++;
           if (!state.lives) state.phase = "sunk";
