@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#578880"/>
+      <stop offset="1" stop-color="#f7efd9"/>
+    </linearGradient>
+    <linearGradient id="pine" x2="0" y2="1">
+      <stop stop-color="#365f56"/>
+      <stop offset="1" stop-color="#94ada0"/>
+    </linearGradient>
+    <path id="bird" d="M0 0Q9 -1 16 6Q19 0 33 -4Q23 2 16 11Z"/>
+    <path id="tree" d="M0 0L-2 -27L-16 -25L-7 -31L-14 -32L-5 -39L-10 -40L-4 -47L-8 -48L0 -64L8 -48L5 -48L12 -40L6 -41L16 -33L10 -33L19 -27L2 -27L2 0Z"/>
+    <g id="ridge">
+      <path fill="url(#pine)" d="M0 674L32 702L55 700L99 738L120 740L197 811L233 817L300 874L340 877L463 960H0Z"/>
+      <g fill="#477368">
+        <use href="#tree" transform="translate(28 726) scale(1.5)"/>
+        <use href="#tree" x="46" y="715"/>
+        <use href="#tree" x="78" y="753"/>
+        <use href="#tree" transform="translate(137 791) scale(1.4)"/>
+        <use href="#tree" x="163" y="797"/>
+        <use href="#tree" x="211" y="841"/>
+        <use href="#tree" transform="translate(265 865) scale(.65)"/>
+      </g>
+    </g>
+  </defs>
+  <g fill="#446356" opacity=".6">
+    <use href="#bird" x="140" y="300"/>
+    <use href="#bird" transform="translate(192 273) scale(.76)"/>
+    <use href="#bird" transform="translate(227 263) scale(.5)"/>
+    <use href="#bird" x="1383" y="267"/>
+    <use href="#bird" transform="translate(1430 293) scale(.68)"/>
+  </g>
+  <path fill="url(#mist)" opacity=".31" d="M0 388L67 458L109 417L132 430L173 407L251 505L277 513L325 572L356 560L434 612L531 721L804 582L1054 672L1175 587L1250 618L1292 524L1353 475L1375 428L1400 440L1464 353L1486 370L1523 430L1600 338V870H0Z"/>
+  <path fill="url(#mist)" opacity=".48" d="M0 417L42 493L70 504L131 610L148 589L177 605L248 552L281 561L315 613L436 746L660 860L1013 756L1300 633L1360 683L1430 533L1461 528L1521 476L1600 523V966H0Z"/>
+  <path fill="url(#mist)" opacity=".72" d="M0 612L94 668L138 708L197 751L267 726L309 750L371 781L433 850L642 894L1300 810L1392 752L1442 695L1490 662L1555 557L1600 532V960H0Z"/>
+  <use href="#ridge"/>
+  <use href="#ridge" transform="translate(1600 -36) scale(-1.2 1.05)"/>
+</svg>

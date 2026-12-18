@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#f5efdb">
+    <title>跃龙门 · 锦鲤逆流记</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="emblem"><img src="./assets/dragon.webp" alt=""></div>
+        <h1>跃龙门</h1>
+        <div class="rule">锦 鲤 逆 流 记</div>
+        <p>逆流而上，避开七道乱石。<br>从龙门正中跃过，化身神龙。</p>
+        <p class="keys"><kbd>←</kbd> <kbd>→</kbd> 连跳　<kbd>空格</kbd> 暂停</p>
+        <small id="engine"></small>
+      </header>
+      <section class="board" aria-label="跃龙门游戏">
+        <div id="surface" role="img" aria-label="点按画面左右两侧，向左或向右跳跃"></div>
+        <div class="hud">
+          <div><b id="score">0 / 7</b><span id="best">最佳 0</span></div>
+          <nav id="tools" aria-label="游戏控制"></nav>
+        </div>
+        <div id="intro" hidden>
+          <div class="name">跃龙门</div>
+          <div id="instruction">连续点按左右两侧，向上跳跃</div>
+          <div class="arrows"><span>↖ 左跃</span><span>右跃 ↗</span></div>
+        </div>
+        <div id="replaying" hidden>回放中</div>
+        <aside id="panel" role="status">
+          <h2 id="headline">水墨铺展中…</h2>
+          <div id="detail"></div>
+          <nav id="actions" aria-label="本局操作"></nav>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
