@@ -1,5 +1,6 @@
 import { seededRandom } from "./simulation.ts";
 
+/** 相对发射点的初始状态。速度为像素/帧，gravity 为 Y 轴加速度，spin 为弧度/帧。 */
 export interface ParticleSpec {
   x?: number;
   y?: number;
@@ -14,12 +15,14 @@ export interface Particle {
   x: number;
   y: number;
   rotation: number;
-  /** Normalized lifetime in [0, 1]; 1 means expired. */
+  /** 已消耗的寿命比例，达到 1 表示过期，由场景决定是否隐藏。 */
   progress: number;
 }
 
-/** Ballistic local-space particles: pixels and radians per tick. The deterministic
- * initializer runs once, and every sample overwrites the same fixed-size buffer. */
+/**
+ * 每个粒子只初始化一次，使用传入的随机函数可按种子复现。采样按初始状态直接计算，
+ * 不依赖上一帧的位置。burst 同时出发，stream 将粒子均匀错开并循环播放。
+ */
 export function particleTrack(options: {
   count: number;
   seed: number;
@@ -38,6 +41,7 @@ export function particleTrack(options: {
   const slots = sources.map(() => ({ x: 0, y: 0, rotation: 0, progress: 0 }));
   return {
     count,
+    /** 每次覆盖同一数组和其中的对象；需要跨帧保存时，须复制各粒子的数值。 */
     sample(tick: number): readonly Readonly<Particle>[] {
       if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError("Invalid particle tick");
       for (let i = 0; i < count; i++) {

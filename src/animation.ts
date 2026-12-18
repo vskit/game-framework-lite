@@ -2,7 +2,10 @@ import type { Rect } from "./math.ts";
 
 export type Region = Readonly<Rect>;
 
-/** Named source pixels. Stable, immutable region identities can key GPU subtextures. */
+/**
+ * 用源图像素定义具名区域，格式为 [左边距, 上边距, 宽, 高]。这里只校验布局，不加载图片。
+ * 返回的区域对象已冻结，可直接用作 GPU 子纹理的缓存键，不要逐帧重新创建。
+ */
 export function defineAtlas<K extends string>(width: number, height: number,
   layout: Record<K, readonly [number, number, number, number]>) {
   if (![width, height].every(n => Number.isSafeInteger(n) && n > 0)) throw new RangeError("Invalid atlas size");
@@ -21,7 +24,10 @@ export function defineAtlas<K extends string>(width: number, height: number,
   return Object.freeze({ width, height, frames: Object.freeze(frames) });
 }
 
-/** Sample by absolute logical time, including after rewind or skipped render frames. */
+/**
+ * at(tick) 按从动画起点经过的逻辑帧数直接取样，支持跳帧和倒退。
+ * 每张图停留 ticksPerFrame 帧。once 停在最后一张；pingpong 往返时不重复端点。
+ */
 export function frameClip<T>(frames: readonly T[], ticksPerFrame: number, mode: "once" | "loop" | "pingpong" = "loop") {
   if (!frames.length || !Number.isSafeInteger(ticksPerFrame) || ticksPerFrame < 1) {
     throw new RangeError("Invalid animation clip");

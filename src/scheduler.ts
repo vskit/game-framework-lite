@@ -1,6 +1,6 @@
 import type { Cleanup, Scope } from "./scope.ts";
 
-/** Time is counted in simulation steps, never wall-clock milliseconds. */
+/** 按逻辑帧计时，暂停推进时任务也会暂停。所有任务随所属作用域退出而取消。 */
 export class Scheduler {
   #tick = 0;
   #tasks = new Set<Cleanup>();
@@ -9,10 +9,12 @@ export class Scheduler {
     return this.#tick;
   }
 
+  /** 再推进 steps 帧后执行一次。返回提前取消的函数，steps 必须是正整数。 */
   after(scope: Scope, steps: number, run: Cleanup): Cleanup {
     return this.#schedule(scope, steps, false, run);
   }
 
+  /** 每隔 steps 帧执行；首次执行同样要等满一个间隔，不在注册时调用。 */
   every(scope: Scope, steps: number, run: Cleanup): Cleanup {
     return this.#schedule(scope, steps, true, run);
   }
@@ -35,7 +37,7 @@ export class Scheduler {
 
   step(): void {
     this.#tick++;
-    // Set skips cancelled entries. Tasks added during this step are due later.
+    // Set 迭代会跳过本帧已取消的任务。新加入的任务最早下一帧到期。
     for (const task of this.#tasks) task();
   }
 }

@@ -1,11 +1,13 @@
 export interface PoolOptions<T> {
-  /** Limit idle objects, not simultaneous borrowers. */
+  /** 只限制空闲缓存，不限制同时借出的数量。设为 0 时，归还即销毁。 */
   capacity: number;
   create(): T;
+  /** 入空闲队列前清除上一轮状态。重置失败时销毁对象，不让下个借用者拿到脏数据。 */
   reset?(item: T): void;
   destroy?(item: T): void;
 }
 
+/** 复用创建成本较高的对象。借用者负责归还，池统一决定缓存或销毁。 */
 export class Pool<T extends object> {
   #idle: T[] = [];
   #active = new Set<T>();
@@ -30,6 +32,7 @@ export class Pool<T extends object> {
     return item;
   }
 
+  /** 只接收当前池仍在借出的对象；重复归还或归还外部对象返回 false。 */
   release(item: T): boolean {
     if (!this.#active.delete(item)) return false;
     if (this.#idle.length >= this.#options.capacity) {
@@ -47,7 +50,7 @@ export class Pool<T extends object> {
     return true;
   }
 
-  /** The owner invalidates outstanding loans when disposing the pool. */
+  /** 释放空闲项和仍借出的项，调用方不得再使用未归还的引用。 */
   dispose(): void {
     if (this.#closed) return;
     this.#closed = true;

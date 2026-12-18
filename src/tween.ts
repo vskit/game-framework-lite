@@ -11,7 +11,10 @@ export interface Tween {
   complete?(): void;
 }
 
-/** Writes the initial value immediately; manual cancellation never calls complete. */
+/**
+ * 在有效作用域内立即写入起点，之后按调度器的逻辑帧插值，steps 帧后精确写入终点。
+ * 手动取消或关闭作用域不触发 complete。若暂停期间仍需动画，请传入独立的 UI 调度器。
+ */
 export function tween(clock: Scheduler, scope: Scope, options: Tween): Cleanup {
   const { from, to, steps, ease, write, complete } = options;
   if (!Number.isSafeInteger(steps) || steps <= 0) throw new RangeError("Invalid tween duration");
