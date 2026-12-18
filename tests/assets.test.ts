@@ -49,3 +49,34 @@ test("failed loads are evicted and can be retried", async () => {
   assert.equal(await assets.acquire(owner, "boat"), 1);
   owner.dispose();
 });
+
+test("asset groups deduplicate, report progress and roll back only their own leases", async () => {
+  const scope = new Scope();
+  const freed: string[] = [], progress: string[] = [];
+  const manager = new AssetManager((key: string) => {
+    if (key === "bad") throw new Error("missing");
+    return key;
+  }, key => freed.push(key));
+  const keys = await manager.acquireGroup(scope, ["a", "b", "a"], (n, total, key) => progress.push(`${key}:${n}/${total}`));
+  assert.deepEqual([...keys], [["a", "a"], ["b", "b"]]);
+  assert.deepEqual(progress, ["a:1/2", "b:2/2"]);
+  await assert.rejects(manager.acquireGroup(scope, ["a", "c", "bad"]), /missing/);
+  assert.deepEqual(freed, ["c"]);
+  assert.equal(manager.size, 2);
+  scope.dispose();
+  assert.deepEqual(freed.sort(), ["a", "b", "c"]);
+});
+
+test("a cancelled group rejects before a late texture finishes, without reporting progress", async () => {
+  let finish!: (value: number) => void;
+  let free!: (value: number) => void;
+  const released = new Promise<number>(resolve => { free = resolve; });
+  const scope = new Scope();
+  const manager = new AssetManager(() => new Promise<number>(resolve => { finish = resolve; }), free);
+  const pending = manager.acquireGroup(scope, ["texture"], () => assert.fail("late progress"));
+  scope.dispose();
+  await assert.rejects(pending, /disposed/);
+  assert.equal(manager.size, 0);
+  finish(9);
+  assert.equal(await released, 9);
+});
