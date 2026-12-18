@@ -29,6 +29,7 @@
     "game": "node scripts/game.mjs",
     "pack:framework": "node scripts/pack.mjs",
     "verify:package": "node scripts/verify-package.mjs",
+    "verify:standalone": "node scripts/verify-standalone.mjs",
     "dev": "vite",
     "dev:canvas": "vite --mode canvas",
     "dev:pixi": "vite --mode pixi",
