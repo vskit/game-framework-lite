@@ -19,7 +19,49 @@ npm run dev
 
 打开终端显示的地址。点按画面左半边或右半边向对应方向跳跃，也可使用 `←`、`→` 或 `A`、`D`。空中可以继续点按，每次重置跳跃速度；单跳不够越过第一排石头。空格或 Esc 暂停、继续。点击「示范」可以先看一次正常输入通关。
 
-避开石头和两岸，越过七排岩石后从龙门正中跃过。失败可从最近检查点复活，或重玩、换水道、回放本局。回放只在内存里保留，切换水道或刷新页面后丢失。最高过关数和声音开关存在当前站点的 `localStorage`，存储不可用时仍能游玩。示范和回放不写成绩。
+避开石头和两岸，越过七排岩石后从龙门正中跃过。失败可从最近检查点复活，或重玩、换水道、回放本局。回放默认只在内存里保留，开发调试台可导出。最高过关数和声音开关按水道配置保存在当前站点的 `localStorage`，存储不可用时仍能游玩。示范和回放不写成绩。
+
+## 调试一局《跃龙门》
+
+运行 `npm run dev`，在终端给出的开发地址后加 `?debug=1`。也适用于 `dev:pixi` 和 `dev:laya`。调试台只在开发服务器启用，`?bench=1` 优先；生产构建检查调试台与命令行模块不进入页面。
+
+1. 点击「导入录像」，选择 `examples/dragon/stone-73.replay.json`。默认停在第 73 帧：锦鲤碰到第二排中间的岩石，位置约 `(54.70, 673.17)`。
+2. 点击「上一帧」回到 72 帧，此时还在飞行。红圈是鱼的碰撞范围，黄框是石头，绿线是龙门有效区。再点「下一帧」重现撞石。
+3. 点击「返回实玩」回到检查前的游戏。也可以自己玩一局后点「检查本局」，拖动进度条，或「导出录像」保存可在其他渲染器和 Node 中读取的 JSON。录像是控制输入和关卡数据，不是视频。
+
+### 命令行与自动化
+
+在仓库根目录执行。`--silent` 使标准输出只有一个 JSON 对象，参数错误和录像校验错误输出到标准错误，退出码为 1；正常撞石是模拟结果，退出码为 0。
+
+```sh
+npm run --silent lab -- inspect --replay examples/dragon/stone-73.replay.json --at 72
+npm run --silent lab -- inspect --level examples/dragon/practice.json --seed 2026 --out practice-run.json
+npm run --silent lab -- batch --seed 0 --count 10000
+npm run --silent lab -- batch --seed 0 --count 1000 --interval 14 --out first-loss.json
+```
+
+- `inspect` 返回 `seed`、录像总帧数 `ticks` 和指定帧的 `state`，包含位置、速度、屏幕坐标、相机高度、岩石、过关数和失败原因。省略 `--at` 看最后一帧。`--out` 保存完整录像，不截断到检查位置。`--replay` 使用内嵌关卡、种子和输入，不能和 `--level`、`--seed`、`--interval` 混用。
+- `batch` 从无符号 32 位种子 `--seed`（默认 2026）开始连续模拟 `--count` 局（默认 100，最多 10000），返回通关数、平均过关数、失败分类及第一次失败。只有发生失败时才写 `--out`。输出文件一律不覆盖已有文件。
+- 默认策略按每 14 帧一次的节奏搜索方向，并在真实玩法模型中重放。搜索失败会报错并给出种子，不等价于关卡无解。指定 `--interval 1..120` 后改用不看障碍的机器人，从右跳起交替左右。它适合比较不同配置，通关率不代表真实玩家水平。
+
+### 关卡与录像协议
+
+`examples/dragon/level.json` 是默认水道；`practice.json` 是三排练习样例。修改默认文件会影响开发页和下一次构建。只想离线试算，可给 CLI 传 `--level`，不需要修改工程。
+
+- `rows` 包含 1–24 排，每项为 `null`（按种子生成），或三个从小到大的整数 X 坐标，范围 `[-365,365]`，相邻至少相距 65。固定某一排不会打乱后面随机行的抽样顺序。
+- `gap` 为排距，整数 300–900；`gateOffset` 是最后一排到龙门的距离，至少 `ceil(gap / 2) + 100`，最多 1000。校验仅保证数据合法，不保证可通关。
+- 录像格式为 `{ format: "dragon/1", level, tape: { seed, ticks, commands } }`。`commands` 按 `tick` 递增，每帧至多一个 `input`：`left`、`right` 或 `revive`。位置 0 是初始状态，命令 `tick: 0` 在推进到位置 1 时消费。等待首次点按和暂停不占逻辑帧。导入限制为 8 MiB、100000 帧，先重放校验全局，再开放检查。规则或随机算法变化时需要更新格式版本。
+- 核心 `parseReplay` 负责解析外部输入，`replayCursor` 顺序前进、倒退时重建世界，避免复制引擎实例。游戏侧 `openRecording` 增加格式、关卡、合法输入检查，返回独立的 JSON 状态副本。
+
+调试页控制台可以直接调用 `window.dragonLab`。先玩几秒再捕获，或用 `await dragonLab.load(file)` 加载录像对象。`export()` 返回可序列化副本。
+
+```js
+await dragonLab.capture();
+await dragonLab.request({ op: "seek", tick: 0 });
+await dragonLab.request({ op: "step" });
+await dragonLab.request({ op: "inspect" });
+await dragonLab.resume();
+```
 
 ### 《跃龙门》迁移边界
 
