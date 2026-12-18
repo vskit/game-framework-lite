@@ -1,0 +1,1 @@
+{"format":"dragon/1","level":{"gap":600,"gateOffset":500,"rows":[null,null,null,null,null,null,null]},"tape":{"seed":0,"ticks":73,"commands":[{"tick":0,"input":"right"},{"tick":14,"input":"left"},{"tick":28,"input":"right"},{"tick":42,"input":"left"},{"tick":56,"input":"right"},{"tick":70,"input":"left"}]}}

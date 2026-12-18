@@ -4,7 +4,35 @@ import { parseReplay, replayCursor } from "../src/index.ts";
 import { openRecording, recording, snapshot } from "../examples/dragon/debug.ts";
 import { demonstration } from "../examples/dragon/replay.ts";
 import { session } from "../examples/dragon/session.ts";
+import stone from "../examples/dragon/stone-73.replay.json" with { type: "json" };
 import { classic } from "./classic.ts";
+
+test("committed CLI recording hits a stone on frame 73, never on frame 72", async () => {
+  const debug = await openRecording(stone);
+  const before = await debug.request({ op: "seek", tick: 72 });
+  assert.equal(before.phase, "flying");
+  const hit = await debug.request({ op: "step" });
+  assert.equal(hit.phase, "lost");
+  assert.equal(hit.reason, "stone");
+  assert.equal(hit.passed, 1);
+  assert.equal(hit.tick, 73);
+  assert.equal(hit.x.toFixed(4), "54.6960");
+  assert.equal(hit.y.toFixed(4), "673.1672");
+  debug.dispose();
+});
+
+test("disposing during a rewind releases the late world and rejects concurrent seeks", async () => {
+  let disposed = 0;
+  const cursor = await replayCursor({ seed: 1, ticks: 1, commands: [] }, async () => ({
+    state: {}, advance() {}, dispose() { disposed++; },
+  }));
+  await cursor.step();
+  const pending = cursor.seek(0);
+  const raced = cursor.seek(1);
+  cursor.dispose();
+  await Promise.all([assert.rejects(pending, /disposed/), assert.rejects(raced, /progress/)]);
+  assert.equal(disposed, 2);
+});
 
 test("cursor includes empty and simultaneous ticks and releases both worlds on rewind and disposal", async () => {
   let disposed = 0;
