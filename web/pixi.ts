@@ -1,5 +1,6 @@
-import { Container, Sprite, Texture, WebGLRenderer } from "pixi.js";
+import { Container, Rectangle, Sprite, Texture, WebGLRenderer } from "pixi.js";
 import type { Backend } from "./sprites.ts";
+import { textureCache } from "./regions.ts";
 
 export const backend: Backend = {
   name: "PixiJS",
@@ -8,18 +9,17 @@ export const backend: Backend = {
     const renderer = new WebGLRenderer();
     await renderer.init({ canvas, width: stage.width, height: stage.height, resolution: 1 });
     const layer = new Container();
-    const textures = new Map<HTMLCanvasElement, Texture>();
+    const textures = textureCache<Texture>(
+      image => Texture.from(image, true),
+      (sheet, r) => new Texture({ source: sheet.source, frame: new Rectangle(r.x, r.y, r.width, r.height) }),
+      (texture, ownsSource) => texture.destroy(ownsSource),
+    );
     const nodes = stage.sprites.map(item => {
-      let texture = textures.get(item.image);
-      if (!texture) {
-        texture = Texture.from(item.image, true);
-        textures.set(item.image, texture);
-      }
-      const node = new Sprite(texture);
+      const node = new Sprite(textures.get(item.image, item.region));
       node.anchor.set(0.5);
       node.width = item.width;
       node.height = item.height;
-      return layer.addChild(node);
+      return { node: layer.addChild(node), region: item.region };
     });
     root.append(canvas);
     return {
@@ -30,7 +30,15 @@ export const backend: Backend = {
       },
       present() {
         stage.sprites.forEach((item, index) => {
-          const node = nodes[index]!;
+          const binding = nodes[index]!;
+          const { node } = binding;
+          if (binding.region !== item.region) {
+            node.texture = textures.get(item.image, item.region);
+            node.width = item.width;
+            node.height = item.height;
+            binding.region = item.region;
+          }
+          node.alpha = item.opacity ?? 1;
           node.visible = item.visible;
           node.position.set(item.x, item.y);
           node.rotation = item.rotation;
@@ -39,7 +47,7 @@ export const backend: Backend = {
       },
       dispose() {
         layer.destroy({ children: true });
-        for (const texture of textures.values()) texture.destroy(true);
+        textures.dispose();
         renderer.destroy();
         canvas.remove();
       },

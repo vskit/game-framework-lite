@@ -3,7 +3,7 @@ import type { Backend } from "./sprites.ts";
 export const backend: Backend = {
   name: "Canvas 2D",
   async mount(root, stage) {
-    const canvas = document.createElement("canvas");
+    const canvas = root.ownerDocument.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D unavailable");
     root.append(canvas);
@@ -21,8 +21,11 @@ export const backend: Backend = {
           ctx.save();
           ctx.translate(sprite.x, sprite.y);
           ctx.rotate(sprite.rotation);
-          const { image, width, height } = sprite;
-          ctx.drawImage(image, -width / 2, -height / 2, width, height);
+          const { image, width, height, region } = sprite;
+          ctx.globalAlpha = sprite.opacity ?? 1;
+          if (region) {
+            ctx.drawImage(image, region.x, region.y, region.width, region.height, -width / 2, -height / 2, width, height);
+          } else ctx.drawImage(image, -width / 2, -height / 2, width, height);
           ctx.restore();
         }
       },

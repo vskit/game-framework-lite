@@ -9,6 +9,7 @@ export interface MiniImage {
 
 export interface Ink {
   fillStyle: string;
+  globalAlpha: number;
   font: string;
   textAlign: string;
   textBaseline: string;
@@ -23,6 +24,8 @@ export interface Ink {
   fillRect(x: number, y: number, w: number, h: number): void;
   fillText(text: string, x: number, y: number): void;
   drawImage(image: MiniImage, x: number, y: number, w: number, h: number): void;
+  drawImage(image: MiniImage, sx: number, sy: number, sw: number, sh: number,
+    x: number, y: number, w: number, h: number): void;
 }
 
 export interface MiniCanvas {

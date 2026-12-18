@@ -116,6 +116,8 @@ export function attachMini(api: MiniAPI, clock: FrameClock, app: MiniApp) {
 
 interface Sprite {
   image: MiniImage;
+  region?: Readonly<{ x: number; y: number; width: number; height: number }>;
+  opacity?: number;
   x: number;
   y: number;
   width: number;
@@ -127,14 +129,17 @@ interface Sprite {
 export function drawSprites(ctx: Ink, sprites: readonly Sprite[]) {
   for (const s of sprites) {
     if (!s.visible) continue;
-    if (!s.rotation) {
+    if (!s.rotation && !s.region && s.opacity === undefined) {
       ctx.drawImage(s.image, s.x - s.width / 2, s.y - s.height / 2, s.width, s.height);
       continue;
     }
     ctx.save();
+    ctx.globalAlpha = s.opacity ?? 1;
     ctx.translate(s.x, s.y);
     ctx.rotate(s.rotation);
-    ctx.drawImage(s.image, -s.width / 2, -s.height / 2, s.width, s.height);
+    const r = s.region;
+    if (r) ctx.drawImage(s.image, r.x, r.y, r.width, r.height, -s.width / 2, -s.height / 2, s.width, s.height);
+    else ctx.drawImage(s.image, -s.width / 2, -s.height / 2, s.width, s.height);
     ctx.restore();
   }
 }

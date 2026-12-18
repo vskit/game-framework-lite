@@ -9,7 +9,7 @@ export function device() {
   let id = 0;
   const info: WindowInfo = { windowWidth: 400, windowHeight: 844, pixelRatio: 2 };
   const ctx: Ink = {
-    fillStyle: "", font: "", textAlign: "", textBaseline: "",
+    fillStyle: "", globalAlpha: 1, font: "", textAlign: "", textBaseline: "",
     save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, beginPath() {}, rect() {}, clip() {},
     fillRect() {}, drawImage() {}, fillText(text) { labels.push(text); },
   };
