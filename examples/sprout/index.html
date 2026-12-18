@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#92e3ed">
+    <title>云芽跳跳 · Cloud Hop</title>
+    <link rel="icon" href="./art/sprout.svg">
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main id="board" data-mode="intro" aria-label="云芽跳跳">
+      <div id="surface" aria-label="按住左半屏向左，右半屏向右"></div>
+      <header>
+        <div class="pill" id="record">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4H2Q2 13 9 13M18 4H22Q22 13 15 13M12 16V20M7 21H17"/><path fill="#ffcd45" d="M6 2H18Q18 16 12 16Q6 16 6 2Z"/></svg>
+          <span>最佳 <b id="best">0</b> m</span>
+        </div>
+        <div class="pill" id="loot" hidden><img src="./art/star.svg" alt="星星"><b id="stars">0</b></div>
+        <button id="sound" class="round" aria-label="音效" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9H7L12 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 4Q26 12 19 20"/><path id="mute" d="M16 9L22 15M16 15L22 9"/></svg>
+        </button>
+        <button id="pause" class="round" aria-label="暂停" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 5V19M16 5V19"/></svg>
+        </button>
+      </header>
+      <div id="altitude" hidden><b id="meters">0</b> m</div>
+      <section id="cover">
+        <h1 aria-label="云芽跳跳"><span>云</span><span>芽</span><span>跳</span><span>跳</span></h1>
+        <div class="english">CLOUD HOP</div>
+      </section>
+      <section id="panel" hidden aria-live="polite">
+        <h2 id="title"></h2>
+        <p id="detail"></p>
+      </section>
+      <div id="actions">
+        <button id="start" class="play" disabled>准备中…</button>
+        <button id="replay" hidden>回放本局</button>
+        <p id="hint"><kbd>←</kbd> 按住左右移动 <kbd>→</kbd></p>
+      </div>
+      <div id="guide" hidden>按住右半屏起跳 →</div>
+      <div id="directions" hidden aria-hidden="true"><span>‹</span><span>›</span></div>
+      <script type="module" src="./main.ts"></script>
+    </main>
+  </body>
+</html>

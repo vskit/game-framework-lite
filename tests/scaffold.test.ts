@@ -14,7 +14,7 @@ test("scaffold rejects paths, reserved names and unknown targets", () => {
   for (const id of ["../bad", "a\\b", "CON", "com1", "x".repeat(49)]) {
     assert.equal(cli("create", id).status, 1, id);
   }
-  assert.match(cli("create", "tide").stderr, /内置示例/);
+  assert.match(cli("create", "sprout").stderr, /内置示例/);
   assert.match(cli("create", "bad-target", "all").stderr, /未知渲染器/);
 });
 
@@ -56,7 +56,7 @@ test("CLI discovers games, validates stored renderer and rejects invalid overrid
   assert.equal(result.status, 0, result.stderr);
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const projects = cli("list").stdout.split(/\r?\n/);
-  assert.deepEqual(projects.filter(line => line.endsWith("(内置)")), ["tide (内置)"]);
+  assert.deepEqual(projects.filter(line => line.endsWith("(内置)")), ["sprout (内置)"]);
   assert.ok(projects.includes(id));
   const config = resolve(root, "game.json");
   assert.deepEqual(JSON.parse(readFileSync(config, "utf8")), { renderer: "canvas", acceptance: true });

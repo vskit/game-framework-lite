@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createClimb, HZ, result, SLOTS } from "../examples/sprout/model.ts";
 import { createSession, demonstration } from "../examples/sprout/session.ts";
+import { createScene } from "../examples/sprout/scene.ts";
 
 test("100 seeded climbs remain reachable with ordinary left/right commands", () => {
   for (let seed = 0; seed < 100; seed++) {
@@ -43,4 +44,25 @@ test("horizontal wrap and loss freeze; a paused run replays identically at 30 Hz
   const copy = createSession(13, live.recording());
   for (let i = 0; i < 60; i++) copy.frame(1 / 30);
   assert.deepEqual(copy.state, live.state);
+});
+
+test("scrolling and recycling islands reuse the same sprites and leave the simulation untouched", () => {
+  const image = () => ({} as HTMLCanvasElement);
+  const art = { sky: image(), sprout: image(), island: image(), star: image() };
+  const scene = createScene(art);
+  const slots = scene.stage.sprites.slice();
+  const replay = createSession(2026, demonstration(2026).tape);
+  scene.sync(replay.state, 0);
+  assert.equal(replay.state.tick, 0);
+  while (!replay.done()) {
+    replay.frame(1 / 30);
+    const before = result(replay.state);
+    scene.sync(replay.state);
+    assert.deepEqual(result(replay.state), before);
+    assert.ok(slots.some(s => s.visible && s.image === art.island));
+    assert.ok(slots.some(s => s.visible && s.image === art.sprout));
+    assert.ok(slots.every((s, i) => scene.stage.sprites[i] === s));
+  }
+  assert.equal(scene.stage.sprites.length, slots.length);
+  assert.ok(replay.state.camera > 2000);
 });

@@ -3,7 +3,7 @@ import { checkedDirectory, renderConfig, renderer } from "./render.mjs";
 export { adapters, renderer } from "./render.mjs";
 
 export const workspace = resolve(import.meta.dirname, "..");
-export const examples = ["tide"];
+export const examples = ["sprout"];
 
 export function validateId(id) {
   if (typeof id !== "string" || !/^[a-z][a-z0-9-]{0,47}$/.test(id) ||
@@ -22,9 +22,9 @@ export async function webConfig(id, key, preview = false) {
   const example = examples.includes(id);
   const source = `${example ? "examples" : "games"}/${id}`;
   const root = await directory(...source.split("/"));
-  // 保留已发布的示例 URL。新游戏按项目和渲染器分开，重建时互不清空。
+  // 示例和游戏分别输出，重建时不清空其他项目或其他后端的目录。
   const outDir = example
-    ? await directory("dist", `${id}-${key === "canvas" ? "demo" : key}`)
+    ? await directory("dist", "examples", id, key)
     : await directory("dist", "games", id, key);
   const config = await renderConfig(key, preview, name => resolve(workspace, `web/${name}.ts`));
   return {

@@ -32,4 +32,4 @@ PixiJS、LayaAir 挂载失败时会尝试回收已经创建的资源。已销毁
 
 ## 示例基准
 
-[内置示例](../examples/tide/README.md)支持 `?bench=1`。在前台打开页面，每个宿主帧推进 4 个逻辑帧，预热 20 个宿主帧后统计 `requestAnimationFrame` 间隔的 P95（毫秒）。结果写在 `#surface` 的 `data-benchmark`。此指标受浏览器和显示器刷新率限制，不等于 GPU 绘制耗时。
+[内置示例](../examples/sprout/README.md)支持 `?bench=1`。在前台打开页面，每个宿主帧推进 4 个逻辑帧，预热 20 个宿主帧后统计 `requestAnimationFrame` 间隔的 P95（毫秒）。结果写在 `#surface` 的 `data-benchmark`。此指标受浏览器和显示器刷新率限制，不等于 GPU 绘制耗时。

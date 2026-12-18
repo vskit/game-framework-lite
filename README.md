@@ -42,7 +42,7 @@ npm run game -- dev my-game
 
 - [templates/web/](templates/web/) — 两种创建方式共用的玩法模板。[templates/standalone/](templates/standalone/README.md) 提供独立项目所需的 Vite、类型检查和验收配置。
 - [games/](games/) — 仓库内的游戏项目，每个项目独立管理页面、配置、素材、玩法和测试。已有项目[跃龙门](games/dragon/README.md)用 `npm run game -- dev dragon` 启动。
-- [examples/](examples/) — 只保留轻量示例[潮汐信使](examples/tide/README.md)，展示玩法与渲染分离。`npm run dev`、`npm run build:all` 和 `npm run size` 默认使用它。
+- [examples/](examples/) — 轻量跳台示例[云芽跳跳](examples/sprout/README.md)，展示玩法与渲染分离。`npm run dev`、`npm run build:all` 和 `npm run size` 默认使用它。
 
 ### 工具与产物
 

@@ -76,7 +76,7 @@ async function bundle(api) {
   });
   const [entry] = result.output;
   if (result.output.length !== 1 || entry.type !== "chunk" || entry.imports.length || entry.dynamicImports.length ||
-    entry.moduleIds.some(id => /\/(web|node_modules|examples\/tide)\//.test(id.replaceAll("\\", "/"))) ||
+    entry.moduleIds.some(id => /\/(web|node_modules|examples)\//.test(id.replaceAll("\\", "/"))) ||
     /\b(document|window|HTMLCanvasElement|WebGLRenderer|XMLHttpRequest)\b|import\.meta/.test(entry.code)) {
     throw new Error(`Unexpected dependencies in ${api} game.js`);
   }

@@ -61,7 +61,7 @@ npm run --silent game -- accept my-game
 
 **接入旧项目**：参考模板，在游戏目录新增 `game.spec.json` 和 `acceptance.ts`，按自己游戏实现驱动。先运行 `brief` 和 `accept`，再在 `game.json` 增加 `"acceptance": true`。未设置该开关的旧项目仍使用原有检查。开关启用后，删除规格或驱动会阻止构建。
 
-**内置示例**：`npm run verify:examples` 只运行 `tide` 的玩法验收，已包含在 `npm run verify` 中。`games/` 下的游戏单独检查，例如 `npm run game -- check dragon`。
+**内置示例**：`npm run verify:examples` 只运行 `sprout` 的玩法验收，已包含在 `npm run verify` 中。`games/` 下的游戏单独检查，例如 `npm run game -- check dragon`。
 
 ## 框架稳定性回归
 

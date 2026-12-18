@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="0 0 144 144">
+  <g stroke="#214e4d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 两片不对称的新叶和短梗 -->
+    <path fill="#a7e64c" d="M72 43Q52 49 36 36Q27 28 27 13Q64 11 72 43Z"/>
+    <path fill="#69cf5a" d="M72 43Q73 7 116 5Q116 43 72 43Z"/>
+    <path fill="none" d="M72 54V43L48 27M72 43L97 22" stroke-width="3"/>
+    <path stroke="#eaff90" d="M39 19Q49 20 55 25M84 24Q90 15 103 13"/>
+    <!-- 风巾、手和靴子 -->
+    <path fill="#ff7550" d="M51 94C25 93 26 73 5 82L14 92L6 99Q26 91 42 110Z"/>
+    <path fill="#ffb642" d="M47 115Q29 126 41 136Q51 143 62 123M86 120Q94 141 106 133Q117 124 98 113Z"/>
+    <path fill="#fffef0" d="M35 84Q16 72 14 86Q13 100 34 103M110 85Q125 66 132 77Q140 90 115 102"/>
+    <path fill="#fffef0" d="M73 41C37 41 24 75 28 99C31 122 52 128 76 127C104 127 123 115 120 88C118 64 102 41 73 41Z"/>
+    <path fill="#c1edda" stroke="none" d="M33 79Q32 108 61 117Q95 126 116 103Q108 126 74 125Q25 125 33 79Z"/>
+    <path fill="#ff7854" d="M31 92Q66 110 118 91L117 101Q75 121 33 103Z"/>
+    <path fill="#ffcd50" stroke-width="3" d="M56 107L65 101L72 110L62 118Z"/>
+  </g>
+  <g fill="#173f48">
+    <ellipse cx="57" cy="74" rx="5.5" ry="8"/>
+    <ellipse cx="95" cy="72" rx="5.5" ry="8"/>
+    <path d="M70 81Q77 86 83 80Q78 96 70 81Z" fill="#ec7456" stroke="#173f48" stroke-width="2.8" stroke-linejoin="round"/>
+  </g>
+  <g fill="#fff"><circle cx="58" cy="71" r="2"/><circle cx="96" cy="69" r="2"/></g>
+  <g fill="#ffab89"><ellipse cx="45" cy="85" rx="8" ry="4"/><ellipse cx="106" cy="83" rx="8" ry="4"/></g>
+</svg>
