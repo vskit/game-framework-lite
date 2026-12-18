@@ -15,7 +15,9 @@ export function validateId(id) {
 }
 
 export function renderer(key) {
-  if (!Object.hasOwn(adapters, key)) throw new Error(`未知渲染器 ${key}，可选 canvas、pixi、laya`);
+  if (typeof key !== "string" || !Object.hasOwn(adapters, key)) {
+    throw new Error(`未知渲染器 ${JSON.stringify(key)}，可选 canvas、pixi、laya`);
+  }
   return key;
 }
 

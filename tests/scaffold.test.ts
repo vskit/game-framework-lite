@@ -33,3 +33,19 @@ test("scaffold creates a playable project without overwriting an existing direct
   assert.match(cli("create", id).stderr, /不会覆盖/);
   assert.equal(readFileSync(main, "utf8"), "local changes");
 });
+
+test("CLI discovers games, validates stored renderer and rejects invalid overrides", t => {
+  const id = `test-${randomUUID()}`;
+  const root = resolve("games", id);
+  const result = cli("create", id);
+  assert.equal(result.status, 0, result.stderr);
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.ok(cli("list").stdout.split(/\r?\n/).includes(id));
+  const config = resolve(root, "game.json");
+  assert.deepEqual(JSON.parse(readFileSync(config, "utf8")), { renderer: "canvas" });
+  assert.match(cli("preview", id, "all").stderr, /未知渲染器/);
+  assert.match(cli("build", id, "../other").stderr, /未知渲染器/);
+  assert.match(cli("preview", id).stderr, /请先构建/);
+  writeFileSync(config, '{"renderer":["canvas"]}');
+  assert.match(cli("check", id).stderr, /未知渲染器/);
+});
