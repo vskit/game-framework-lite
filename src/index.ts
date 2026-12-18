@@ -1,3 +1,4 @@
 export { Scope, type Cleanup } from "./scope.ts";
 export { EventBus, Signal } from "./events.ts";
 export { Scheduler } from "./scheduler.ts";
+export { Game, type Context, type Controller, type Module, type Update, type World } from "./game.ts";
