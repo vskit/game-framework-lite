@@ -25,7 +25,8 @@ interface LayaRuntime {
   };
   Browser: { mainCanvas: { source: HTMLCanvasElement } };
   TextureFormat: { R8G8B8A8: number };
-  Texture2D: new (width: number, height: number, format: number, mipmap: boolean, read: boolean) => Bitmap;
+  Texture2D: new (width: number, height: number, format: number, mipmap: boolean, read: boolean,
+    sRGB: boolean, premultiplyAlpha: boolean) => Bitmap;
   Texture: {
     new (bitmap: Bitmap): Texture;
     create(source: Texture, x: number, y: number, width: number, height: number): Texture;
@@ -63,8 +64,10 @@ export const backend: Backend = {
       const canvas = Laya.Browser.mainCanvas.source;
       const bitmaps: Bitmap[] = [];
       const textures = textureCache<Texture>(image => {
-        const bitmap = new Laya.Texture2D(image.width, image.height, Laya.TextureFormat.R8G8B8A8, false, false);
-        bitmap.setImageData(image, false, false);
+        // Canvas pixels are sRGB. Match the texture metadata and premultiplied upload
+        // so Laya doesn't gamma-encode already encoded translucent colors again.
+        const bitmap = new Laya.Texture2D(image.width, image.height, Laya.TextureFormat.R8G8B8A8, false, false, true, true);
+        bitmap.setImageData(image, true, false);
         bitmaps.push(bitmap);
         return new Laya.Texture(bitmap);
       }, (sheet, r) => Laya.Texture.create(sheet, r.x, r.y, r.width, r.height), texture => texture.destroy());
